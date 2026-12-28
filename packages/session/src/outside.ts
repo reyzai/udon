@@ -61,14 +61,13 @@ export class Outside implements AsyncDisposable {
   }
 }
 
-/** No wall holds these tools, so it says which ones a session gets. */
+/**
+ * No wall holds these tools. The search asks only its company. A browser goes wherever a page leads
+ * it, so a session with a wall never has one.
+ */
 function holdAbilities(abilities: Abilities, wall: Workplace['wall']): Abilities {
   if (wall === undefined) {
     return abilities;
   }
-  if (!wall.hasInternet) {
-    return {};
-  }
-  // With the logins of the developer, a page could do what no command may, for example a push.
-  return abilities.browser?.hasLogins === true ? { ...abilities, browser: undefined } : abilities;
+  return wall.hasInternet ? { search: abilities.search } : {};
 }

@@ -52,16 +52,11 @@ interface Browser {
 
 /** Lets the agent use pages in a browser that the developer chose. */
 export function createBrowserTool(
-  place: Pick<Workplace, 'describe' | 'sandbox' | 'wall'>,
+  place: Pick<Workplace, 'describe' | 'sandbox'>,
   { isHosted, run }: Browser,
 ): ReturnType<typeof defineTool> {
-  const find = async (url: string): Promise<string> => {
-    const address = await (isHosted ? checkPublic(url) : findAddress(url, place));
-    if (place.wall?.isDenied(new URL(address)) === true) {
-      throw new Error(`${address} is closed for this session. Look for no way around it.`);
-    }
-    return address;
-  };
+  const find = async (url: string): Promise<string> =>
+    isHosted ? checkPublic(url) : findAddress(url, place);
   return defineTool({
     description: `Uses a web page in a real browser, for example to try what you built. One call does several steps and stops at the first that fails. The page stays open between calls.
 The steps: {"do":"open","url"}, {"do":"look"} lists the elements with names such as e5, {"do":"read"} gives the text, {"do":"click","on":"e5"}, {"do":"fill","on":"e5","text"}, {"do":"select","on":"e5","text"}, {"do":"press","key":"Enter"}, {"do":"scroll","to":"down"}, {"do":"wait","text"} waits until the page shows this text, {"do":"back"}, {"do":"screenshot"}.
@@ -90,7 +85,7 @@ Look before you use an element, and again after the page changed. A look costs m
  */
 async function findAddress(
   text: string,
-  { describe, sandbox, wall }: Pick<Workplace, 'describe' | 'sandbox' | 'wall'>,
+  { describe, sandbox }: Pick<Workplace, 'describe' | 'sandbox'>,
 ): Promise<string> {
   if (sandbox === null) {
     return text;
@@ -98,11 +93,6 @@ async function findAddress(
   const url = readUrl(text);
   if (!(await isInOwnNetwork(url.hostname))) {
     return url.href;
-  }
-  if (wall !== undefined) {
-    throw new Error(
-      `${url.hostname} is on this computer or in its network. A session in place opens only public pages.`,
-    );
   }
   if (!LOCAL.test(normalizeHost(url.hostname))) {
     throw new Error(

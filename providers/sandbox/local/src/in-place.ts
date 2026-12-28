@@ -19,8 +19,6 @@ interface Wall {
 
 const WRITE = 'mkdir -p "$(dirname "$UDON_FILE")" && cat > "$UDON_FILE"';
 
-const HTTP = 80;
-const HTTPS = 443;
 const CLEAN = 'rm -rf "$TMPDIR"';
 /**
  * No repository starts in the project, because its settings can name a program that runs when the
@@ -42,11 +40,8 @@ export async function openInPlaceSandbox(
     );
   }
   // It loads a proxy and its certificates, and most sessions need neither.
-  const {
-    getDefaultWritePaths,
-    rulesOnHost,
-    SandboxManager: manager,
-  } = await import('@anthropic-ai/sandbox-runtime');
+  const { getDefaultWritePaths, SandboxManager: manager } =
+    await import('@anthropic-ai/sandbox-runtime');
   await using undo = new AsyncDisposableStack();
   undo.defer(async () => manager.reset());
   // Other programs use these too, and the package opens them for writing in each sandbox.
@@ -80,15 +75,6 @@ export async function openInPlaceSandbox(
   return {
     findRunning: localRunner.findRunning,
     hasInternet: network.hasInternet,
-    isDenied: ({ hostname, port, protocol }) => {
-      const usual = protocol === 'https:' ? HTTPS : HTTP;
-      const { deny } = rulesOnHost(
-        { denyRead: rules.deniedDomains },
-        hostname,
-        Number(port || usual),
-      );
-      return deny.length > 0;
-    },
     run: async (request) => run(wall, request),
     stop: localRunner.stop,
     writeFile: async (file, content) => write(wall, file, content),

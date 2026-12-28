@@ -59,7 +59,7 @@ export interface Workplace extends AsyncDisposable {
   /** What the commands cannot do here, for the agent. Missing where nothing is closed to them. */
   readonly limits?: string;
   /** What the wall says about the web. Missing where no wall stands. */
-  readonly wall?: Pick<InPlaceSandbox, 'hasInternet' | 'isDenied'>;
+  readonly wall?: Pick<InPlaceSandbox, 'hasInternet'>;
   /** Writes a file through the wall. Missing where no wall stands around the files of the developer. */
   readonly writeFile?: AgentFiles['write'];
   /** Missing too, because then no file ever waits. */

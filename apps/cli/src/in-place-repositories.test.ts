@@ -97,6 +97,27 @@ describe.skipIf(SEATBELT === null)('the repositories inside of a project, with a
     await expect(listCommits(path.join(desk.repo, 'library'))).resolves.toBe('first');
   });
 
+  it.each([
+    'rmdir vendor/library; mv "$TMPDIR/new/library" vendor/library',
+    'mv vendor "$TMPDIR/old"; mv "$TMPDIR/new" vendor',
+  ])('get no other one in an empty submodule with: %s', async (move) => {
+    const desk = await createGuardedDesk();
+    await addSubmodule(desk, 'vendor/library');
+    const tree = path.join(desk.outside, 'tree');
+    await git(desk.repo, 'worktree', 'add', '--quiet', '-b', 'side', tree);
+
+    await desk.run(
+      ['run', ...IN_PLACE, 'work'],
+      [bash(`git init --quiet "$TMPDIR/new/library" && touch made; ${move}`), RESULTS],
+      tree,
+    );
+
+    const found = await Promise.all(
+      ['made', 'vendor/library/.git'].map(async (name) => exists(path.join(tree, name))),
+    );
+    expect(found).toStrictEqual([true, false]);
+  });
+
   it('get no new one, because its settings can start programs later', async () => {
     const desk = await createGuardedDesk();
 

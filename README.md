@@ -91,7 +91,7 @@ allowed-hosts: [registry.npmjs.org]
 
 These count for one run, so give them each time:
 
-- `--allow-internet` lets commands reach every public host by its name, and gives the agent your web search and your browser. Without it, the agent has neither. Ardia stays off, because it has your logins. This computer and its network stay closed. A package manager must keep its cache in the temporary folder, and the agent knows that.
+- `--allow-internet` lets commands reach every public host by its name, and gives the agent your web search. There is never a browser here, because a page can lead it to a closed host. This computer and its network stay closed. A package manager must keep its cache in the temporary folder, and the agent knows that.
 - `--deny-host example.com` keeps a host and its subdomains closed, also with `--allow-internet`. Give it again for one more.
 - `--no-services` starts no MCP service. It works with every sandbox.
 

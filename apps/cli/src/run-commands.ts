@@ -17,7 +17,7 @@ const servicesOption = new Option(
 );
 const internetOption = new Option(
   '--allow-internet',
-  'in-place only: open the internet for this run: commands reach every public host by its name, and the agent gets the web search and the browser of your config; this computer and its network stay closed, and so does a browser with your logins',
+  'in-place only: open the internet for this run: commands reach every public host by its name, and the agent gets the web search of your config; this computer and its network stay closed; an in-place session never has a browser',
 );
 const denyOption = new Option(
   '--deny-host <host>',
