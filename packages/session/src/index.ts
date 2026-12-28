@@ -16,13 +16,16 @@ export type { Cleaner, OldWork } from './old-work.ts';
 export { proveCommit } from './prove-commit.ts';
 export { proveEnvironment } from './prove.ts';
 export {
+  addSkill,
   changeProjectFile,
   findUsualPlace,
   forgetMemory,
   listMemories,
+  listSkills,
   NO_SANDBOX,
   readProjectFile,
   readRecipe,
+  removeSkill,
   saveUsualPlace,
   SETUP_MESSAGE,
   takeSetupHint,

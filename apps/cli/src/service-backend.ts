@@ -1,12 +1,4 @@
-import { mkdir } from 'node:fs/promises';
-
-import {
-  findPersonalFile,
-  listServices,
-  readConfig,
-  readProjectJobs,
-  writeServices,
-} from '@udon/config';
+import { readProjectJobs, writeServices } from '@udon/config';
 import type { Service } from '@udon/config';
 import { hasLogin, needsSignIn, signInService, signOutService } from '@udon/session';
 import type { ConnectedService, Dialog, ServiceBackend } from '@udon/tui';
@@ -15,6 +7,7 @@ import { parseArgsStringToArgv as splitCommand } from 'string-argv';
 import { z } from 'zod';
 
 import { openBrowser } from './browser.ts';
+import { changeServices, readServices } from './own-services.ts';
 import list from './service-list.json' with { type: 'json' };
 
 const LIST = z
@@ -44,10 +37,10 @@ export function createServiceBackend(home: string, repo: string): ServiceBackend
         return;
       }
       const [command = '', ...args] = splitCommand(place);
-      await save(home, name.trim(), { command, ...(args.length > 0 && { args }) });
+      await changeServices(home, { [name.trim()]: { command, ...(args.length > 0 && { args }) } });
     },
     changeService: async (id, order, dialog) => {
-      const all = [...(await readTeam(repo)), ...(await readOwn(home))];
+      const all = [...(await readTeam(repo)), ...(await readServices(home))];
       const place = all.findLast(({ name }) => name === id)?.place;
       const url = place !== undefined && 'url' in place ? place.url : undefined;
       if (url !== undefined && order === 'sign in') {
@@ -56,7 +49,7 @@ export function createServiceBackend(home: string, repo: string): ServiceBackend
         await signOutService(home, id, url);
       }
       if (order === 'remove') {
-        await change(home, { [id]: undefined });
+        await changeServices(home, { [id]: undefined });
       }
     },
     connectService: async (id, dialog) => {
@@ -67,7 +60,7 @@ export function createServiceBackend(home: string, repo: string): ServiceBackend
       }
     },
     listServices: async () => {
-      const own = await readOwn(home);
+      const own = await readServices(home);
       const names = new Set(own.map(({ name }) => name));
       const team = await readTeam(repo);
       const connected = [
@@ -115,19 +108,19 @@ async function connect(home: string, { name, url }: Address, dialog: Dialog): Pr
   writeServices('', { [name]: url });
   dialog.tell('Asks the service…');
   if (!(await needsSignIn(url))) {
-    await save(home, name, url);
+    await changeServices(home, { [name]: url });
     return;
   }
   const stopped = new AbortController();
   try {
     await signIn(home, { name, url }, { dialog, stopped });
-    await save(home, name, url);
+    await changeServices(home, { [name]: url });
   } catch (error) {
     if (stopped.signal.aborted) {
       throw error;
     }
     const reason = error instanceof Error ? error.message : String(error);
-    await save(home, name, { headers: await askToken(reason, dialog), url });
+    await changeServices(home, { [name]: { headers: await askToken(reason, dialog), url } });
   }
 }
 
@@ -175,23 +168,6 @@ async function signIn(
     },
     url,
   });
-}
-
-async function save(home: string, name: string, place: object | string): Promise<void> {
-  await change(home, { [name]: place });
-}
-
-async function change(home: string, changes: Parameters<typeof writeServices>[1]): Promise<void> {
-  const file = Bun.file(findPersonalFile(home));
-  const before = (await file.exists()) ? await file.text() : '';
-  const after = writeServices(before, changes);
-  await mkdir(home, { mode: 0o700, recursive: true });
-  await file.write(after);
-}
-
-async function readOwn(home: string): Promise<readonly Service[]> {
-  const { services } = await readConfig(home);
-  return listServices(services);
 }
 
 async function readTeam(repo: string): Promise<readonly Service[]> {

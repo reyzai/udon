@@ -1002,9 +1002,14 @@ services:
 - **The team** can write services into the project file. The developer says yes before the first connection and after each change of the file, because a service can be a program on their computer.
 - **In a sandbox**, all services work too, also those with a command. The user decided this on 2026-12-27, after a warning. Such a program runs on the computer of the developer and not in the sandbox, so through its tools the agent can reach what the program can reach.
 - **Where a program starts:** one of the developer starts in the home of Udon, and not in the project. Many programs load code from the folder where they start, for example `npx`, and an agent in a sandbox can write into the project. A program that needs the project gets its path in `args`.
+  A program that works in each project finds the path in the variable `UDON_PROJECT_DIR`. It is the folder on the computer of the developer, also when the agent works in a sandbox.
   One of the team starts in the project, because its paths belong there. The question before the first connection says that it can run files that an agent changed.
 - **Rights:** in manual mode, Udon asks before each call, and in auto mode the small model reads it. Both also in a sandbox. A tool that says that it only reads runs at once, but only for services in the file of the developer.
 - Only the agent of the session has services, and not the writers of a fleet or the agents that watch.
+- **Without the screen:** `udon mcp add <name> -- <command> [args...]`, `udon mcp remove <name>` and `udon mcp list [--json]` change the file of the developer. An app, such as Soba, installs its service so, and never writes a file of Udon.
+  It asks no question, because the developer or a program of theirs runs it, as `/mcp` does not ask either. The rights stay the same: what the agent does in the service still waits for a yes. A service with an address can need a sign-in, so only `/mcp` adds it. The list leaves out headers and variables, because they can hold a key.
+- **A skill for only Udon:** `udon skill add <folder>`, `udon skill remove <name>` and `udon skill list [--json]`. Udon copies it into `pi/skills` in its home, so the first folder can go. Other agents read `~/.agents/skills` too, and would get it twice. The copy is not in a sandbox, so an agent there knows the name of the skill and cannot read it.
+- **Before a program calls these,** it asks `udon help mcp`. An older Udon fails there. It would take `udon mcp list` for a message and start an agent.
 - Tested with a real OAuth server on this computer. No real account of Linear, Notion or Slack was tried yet. `mcp.reyz.ai` had no DNS entry on 2026-12-27.
 
 ### What agents may do

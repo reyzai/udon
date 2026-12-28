@@ -59,6 +59,15 @@ An agent fills the gaps in your request with guesses. Udon lists them: red is wh
 
 `/mcp` connects any MCP server: from a list with search, with an address, or with a command. The agent gets one small tool that finds the others. In our trial with a server of 41 tools, that cost about 270 tokens in place of 8,600.
 
+An app or a script can do the same without the screen, and give Udon a skill:
+
+```sh
+udon mcp add tasks -- npx some-server
+udon skill add ./skills/tasks
+```
+
+`list` and `remove` belong to both. A program that works in your project finds its path in `UDON_PROJECT_DIR`.
+
 > [!NOTE]
 > Slack, GitHub and Google let only programs sign in that they know. For these you need a token of your own.
 

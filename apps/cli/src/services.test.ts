@@ -75,6 +75,23 @@ test('a service of the developer starts outside of the project, where no agent c
   await expect(desk.file('tasks').exists()).resolves.toBeFalse();
 });
 
+test('a service of the developer hears where the project is', async () => {
+  const desk = await createDesk();
+  // Pi fills in a variable that stands in a value.
+  const project = path.join(path.dirname(desk.repo), 'it costs $HOME');
+  const script = `exec "${process.execPath}" "${PROGRAM}" "$UDON_PROJECT_DIR/tasks"`;
+  const place = { args: ['-c', script], command: '/bin/sh' };
+  await Bun.write(path.join(project, 'README.md'), '# Another project\n');
+  await Bun.write(
+    path.join(desk.home, 'config.yaml'),
+    `services:\n  tasks: ${JSON.stringify(place)}\n`,
+  );
+
+  await desk.run(['run', 'write a task'], [create, RESULTS], project);
+
+  await expect(Bun.file(path.join(project, 'tasks')).text()).resolves.toBe('buy noodles\n');
+});
+
 test('without a service, the agent has no tool for them', async () => {
   const desk = await createDesk();
 
