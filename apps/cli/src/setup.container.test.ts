@@ -109,5 +109,5 @@ test('refuses to set up a project where a recipe cannot run', async () => {
   const { exitCode, shown } = await desk.tell(['setup', '--sandbox', 'local:folder'], '');
 
   expect(exitCode).toBe(1);
-  expect(shown).toContain('has no wall');
+  expect(shown).toContain('it cannot run there');
 });
