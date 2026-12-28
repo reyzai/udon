@@ -5,10 +5,10 @@ import path from 'node:path';
 import {
   bash,
   createGuardedDesk,
-  hasPrograms,
   IN_PLACE,
   REFUSED,
   RESULTS,
+  SEATBELT,
 } from './in-place.fixture.ts';
 import type { Guarded } from './in-place.fixture.ts';
 import { ask, git } from './shared-files.fixture.ts';
@@ -42,7 +42,7 @@ async function listCommits(folder: string): Promise<string> {
 
 const COMMIT = 'git -c user.name=A -c user.email=a@b.c commit --allow-empty -m second';
 
-describe.skipIf(!hasPrograms)('the repositories inside of a project, with a wall', () => {
+describe.skipIf(SEATBELT === null)('the repositories inside of a project, with a wall', () => {
   it('stay as they are, also when the agent moves them', async () => {
     const desk = await createGuardedDesk();
     const inner = path.join(desk.repo, 'vendor/inner');
@@ -58,7 +58,7 @@ describe.skipIf(!hasPrograms)('the repositories inside of a project, with a wall
       ],
     );
 
-    expect(text).toMatch(REFUSED);
+    expect(text).toContain(REFUSED);
     await expect(listCommits(inner)).resolves.toBe('first');
     await expect(Bun.file(path.join(inner, 'new.txt')).text()).resolves.toBe('ok\n');
   });

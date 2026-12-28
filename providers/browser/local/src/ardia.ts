@@ -26,6 +26,7 @@ export function createArdia(): BrowserProvider {
     ...createCalls(program),
     about: 'Your own browser with all your logins. The agent gets tabs of its own.',
     check: async () => checkArdia(program),
+    hasLogins: true,
     ...(brew !== null && {
       install: {
         command: 'brew install --cask ardia',

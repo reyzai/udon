@@ -17,7 +17,7 @@ const servicesOption = new Option(
 );
 const internetOption = new Option(
   '--allow-internet',
-  'in-place only: let commands reach every public host by its name for this run; this computer and its network stay closed',
+  'in-place only: open the internet for this run: commands reach every public host by its name, and the agent gets the web search and the browser of your config; this computer and its network stay closed, and so does a browser with your logins',
 );
 const denyOption = new Option(
   '--deny-host <host>',
@@ -36,7 +36,7 @@ export function addRuns(program: Command): void {
     .option('--model <provider/model>', `the model to use (default: ${DEFAULT_MODEL})`)
     .option(
       '--sandbox <name>',
-      'where the agent works: local, local:docker, local:podman, local:apple, local:folder, sail, e2b, daytona, modal or vercel for a machine of that company, in-place for this folder with a wall, or none for this folder without one; the wall lets the agent write only in the project and in a temporary folder of its own, never in .git, and opens only the hosts under allowed-hosts in the personal config (default: local when the project has a recipe, else none)',
+      'where the agent works: local, local:docker, local:podman, local:apple, local:folder, sail, e2b, daytona, modal or vercel for a machine of that company, in-place for this folder with a wall (macOS only for now), or none for this folder without one; the wall lets the agent write only in the project and in a temporary folder of its own, never in .git, and opens only the hosts under allowed-hosts in the personal config (default: local when the project has a recipe, else none)',
     )
     .addOption(
       new Option('-c, --continue', 'go on with the last session of this folder').conflicts([

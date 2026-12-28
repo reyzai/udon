@@ -2,18 +2,13 @@ import type { Dirent } from 'node:fs';
 import { readdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
 
-import { openOwnGit } from './record-of-files.ts';
 import { listRemoteHosts } from './remote-hosts.ts';
-import { splitFields } from './trees.ts';
 
 /** A project with 164,000 folders takes about 2 seconds. */
 const MAX_SEARCH_MS = 30_000;
 const FOLDERS_AT_ONCE = 256;
 const REPOSITORIES_AT_ONCE = 8;
-const NO_REPOSITORY = 128;
 const GIT = '.git';
-/** Git marks the place of another repository with it. */
-const SUBMODULE_MODE = '160000 ';
 const POINTER = /^gitdir: (?<target>.+)$/mu;
 
 /** What nobody may change while an agent works in a project, and where nobody may send it. */
@@ -24,9 +19,8 @@ export interface Repositories {
 }
 
 /**
- * Looks at the repository of the project, and at each one inside of it. The place of a submodule
- * without files counts too, although nothing is there. Rejects when it cannot look into each folder
- * in time, because one that it misses has no guard.
+ * Looks at the repository of the project, and at each one inside of it. Rejects when it cannot look
+ * into each folder in time, because one that it misses has no guard.
  */
 export async function findRepositories(project: string): Promise<Repositories> {
   const places = await searchPlaces(project).catch((error: unknown) => {
@@ -48,13 +42,11 @@ export async function findRepositories(project: string): Promise<Repositories> {
 }
 
 async function readRepository(place: string): Promise<Repositories> {
-  const folder = path.dirname(place);
-  const [own, submodules, remoteHosts] = await Promise.all([
+  const [gitFolders, remoteHosts] = await Promise.all([
     followPlace(place),
-    listSubmodules(folder),
-    listRemoteHosts(folder),
+    listRemoteHosts(path.dirname(place)),
   ]);
-  return { gitFolders: [...own, ...submodules], remoteHosts };
+  return { gitFolders, remoteHosts };
 }
 
 /** Gives each `.git` in the project, a file or a folder. No folder is left out, also no package. */
@@ -113,16 +105,6 @@ async function readPointer(place: string): Promise<string | undefined> {
   return target === undefined
     ? undefined
     : findReal(path.resolve(path.dirname(place), target.trim()));
-}
-
-/** Gives the `.git` of each submodule, also when it is not there yet. */
-async function listSubmodules(folder: string): Promise<readonly string[]> {
-  const { output } = await openOwnGit(folder)(['ls-files', '--stage', '--full-name', '-z'], {
-    answers: [0, NO_REPOSITORY],
-  });
-  return splitFields(output.toString())
-    .filter((line) => line.startsWith(SUBMODULE_MODE))
-    .map((line) => path.join(folder, line.slice(line.indexOf('\t') + 1), GIT));
 }
 
 async function isFile(name: string): Promise<boolean> {

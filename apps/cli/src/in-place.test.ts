@@ -7,7 +7,6 @@ import { waitForFile } from './desk.fixture.ts';
 import {
   bash,
   createGuardedDesk,
-  hasPrograms,
   IN_PLACE,
   REFUSED,
   RESULTS,
@@ -24,7 +23,7 @@ const CONTROL_R = '\u0012';
 const DOT =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
-describe.skipIf(!hasPrograms)('a session in place, with a wall', () => {
+describe.skipIf(SEATBELT === null)('a session in place, with a wall', () => {
   it('changes the files of the project, and runs its programs', async () => {
     const desk = await createGuardedDesk();
 
@@ -66,7 +65,7 @@ describe.skipIf(!hasPrograms)('a session in place, with a wall', () => {
     await expect(ask(desk.repo, 'rev-parse', 'HEAD')).resolves.toBe(before);
     await expect(ask(desk.repo, 'branch', '--list', 'other')).resolves.toBe('');
     await expect(ask(desk.remote, 'branch', '--list')).resolves.toBe('');
-    expect(text).toMatch(REFUSED);
+    expect(text).toContain(REFUSED);
   });
 
   it('writes nothing outside of the project, also not through a link', async () => {
@@ -279,4 +278,17 @@ test.skipIf(SEATBELT === null)('starts no agent when the wall cannot stand', asy
   expect(output).toBe('');
   expect(problem).toContain('cannot build the wall');
   await expect(readdir(desk.outside)).resolves.toStrictEqual(['remote.git']);
+});
+
+test.skipIf(process.platform === 'darwin')('says that it works only on macOS', async () => {
+  const desk = await createGuardedDesk();
+
+  const { exitCode, problem } = await desk.run(
+    ['run', ...IN_PLACE, 'work'],
+    [bash('touch new.txt')],
+  );
+
+  expect(exitCode).toBe(1);
+  expect(problem).toContain('works only on macOS for now');
+  await expect(desk.file('new.txt').exists()).resolves.toBeFalse();
 });

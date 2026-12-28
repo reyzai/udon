@@ -41,8 +41,8 @@ const config = z.strictObject({
   /** The accounts of each provider, in their order. It holds only names, never a key. */
   accounts: accounts.default({}),
   /**
-   * The hosts that a session `in-place` reaches, for example `registry.npmjs.org`. The host of a Git
-   * remote opens the way for a push too. Only this file can name them, never the one of a project.
+   * The hosts that a session `in-place` reaches, for example `registry.npmjs.org`. Only this file can
+   * name them, never the one of a project.
    */
   'allowed-hosts': z.array(z.string().regex(HOST, HOST_HELP)).default([]),
   /** The sessions that work without a screen. */

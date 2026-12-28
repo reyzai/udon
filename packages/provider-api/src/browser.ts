@@ -17,6 +17,8 @@ export type BrowserStep =
 export interface BrowserProvider extends Ability {
   /** The browser runs at a service, so it reaches neither this computer nor its network. */
   readonly isHosted?: boolean;
+  /** The developer uses this browser too, so it is signed in where they are. */
+  readonly hasLogins?: boolean;
   /**
    * Does the steps in their order, and rejects at the first one that fails. `session` keeps the
    * pages of one session apart from all others.

@@ -9,12 +9,10 @@ import type { Desk } from './desk.fixture.ts';
 import { git } from './shared-files.fixture.ts';
 
 export const IN_PLACE = ['--sandbox', 'in-place'] as const;
-/** What macOS and Linux say. */
-export const REFUSED = /Operation not permitted|Read-only file system/u;
+export const REFUSED = 'Operation not permitted';
 export const RESULTS = { repeat: 'results' } as const;
+/** The wall stands only on macOS. */
 export const SEATBELT = Bun.which('sandbox-exec');
-export const hasPrograms =
-  SEATBELT !== null || ['bwrap', 'socat', 'rg'].every((name) => Bun.which(name) !== null);
 
 export interface Guarded extends Desk {
   /** A folder that belongs neither to the project nor to the temporary files of Udon. */

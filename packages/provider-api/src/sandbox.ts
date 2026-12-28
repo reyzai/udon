@@ -46,6 +46,8 @@ export interface InPlaceFolder {
 export interface InPlaceSandbox extends AsyncDisposable, CommandRunner {
   /** Commands reach every public host that nobody denied. */
   readonly hasInternet: boolean;
+  /** Says if a host is closed, whatever else is open. It knows each form of a name and an address. */
+  readonly isDenied: (address: URL) => boolean;
   /** Writes a file with the limits of a command, and creates the folders above it. */
   readonly writeFile: (file: string, content: Uint8Array) => Promise<void>;
 }

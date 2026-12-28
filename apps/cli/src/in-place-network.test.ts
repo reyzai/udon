@@ -6,7 +6,7 @@ import type { FakeStep } from '@udon/model-fake';
 
 import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
-import { bash, createGuardedDesk, hasPrograms, IN_PLACE, RESULTS } from './in-place.fixture.ts';
+import { bash, createGuardedDesk, IN_PLACE, RESULTS, SEATBELT } from './in-place.fixture.ts';
 import { git } from './shared-files.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
@@ -34,7 +34,7 @@ async function allow(desk: Desk, ...hosts: readonly string[]): Promise<void> {
   await Bun.write(path.join(desk.home, 'config.yaml'), `allowed-hosts: ${JSON.stringify(hosts)}\n`);
 }
 
-describe.skipIf(!hasPrograms)('the network of a session in place', () => {
+describe.skipIf(SEATBELT === null)('the network of a session in place', () => {
   it('reaches only the hosts that the personal file allows', async () => {
     const desk = await createGuardedDesk();
     using open = serve();

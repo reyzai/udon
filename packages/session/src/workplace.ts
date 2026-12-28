@@ -2,7 +2,7 @@ import { rm } from 'node:fs/promises';
 
 import type { Prepared } from '@udon/environment';
 import type { FileQuestion, UdonEvent } from '@udon/events';
-import type { CommandRunner, Sandbox, SandboxProvider } from '@udon/provider-api';
+import type { CommandRunner, InPlaceSandbox, Sandbox, SandboxProvider } from '@udon/provider-api';
 import { openSharedFiles } from '@udon/workspace';
 import type {
   ChangedFile,
@@ -58,6 +58,8 @@ export interface Workplace extends AsyncDisposable {
   readonly files?: AgentFiles;
   /** What the commands cannot do here, for the agent. Missing where nothing is closed to them. */
   readonly limits?: string;
+  /** What the wall says about the web. Missing where no wall stands. */
+  readonly wall?: Pick<InPlaceSandbox, 'hasInternet' | 'isDenied'>;
   /** Writes a file through the wall. Missing where no wall stands around the files of the developer. */
   readonly writeFile?: AgentFiles['write'];
   /** Missing too, because then no file ever waits. */

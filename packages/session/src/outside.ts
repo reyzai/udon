@@ -18,7 +18,7 @@ export interface Abilities {
 const NAME_LENGTH = 6;
 
 interface OutsideWork {
-  readonly place: Pick<Workplace, 'describe' | 'sandbox'>;
+  readonly place: Pick<Workplace, 'describe' | 'sandbox' | 'wall'>;
   readonly sessionId: string;
 }
 
@@ -27,10 +27,8 @@ export class Outside implements AsyncDisposable {
   public readonly tools: readonly ReturnType<typeof defineTool>[];
   readonly #close: () => Promise<void>;
 
-  public constructor(
-    { place, sessionId }: OutsideWork,
-    { browser, computer, search }: Abilities = {},
-  ) {
+  public constructor({ place, sessionId }: OutsideWork, abilities: Abilities = {}) {
+    const { browser, computer, search } = holdAbilities(abilities, place.wall);
     // Two sessions must not share their pages. A long name breaks the path of a socket.
     const session = `u-${sessionId.slice(-NAME_LENGTH)}`;
     let isOpen = false;
@@ -61,4 +59,16 @@ export class Outside implements AsyncDisposable {
     // The developer can have closed the browser, and that is no problem at the end.
     await Promise.allSettled([this.#close()]);
   }
+}
+
+/** No wall holds these tools, so it says which ones a session gets. */
+function holdAbilities(abilities: Abilities, wall: Workplace['wall']): Abilities {
+  if (wall === undefined) {
+    return abilities;
+  }
+  if (!wall.hasInternet) {
+    return {};
+  }
+  // With the logins of the developer, a page could do what no command may, for example a push.
+  return abilities.browser?.hasLogins === true ? { ...abilities, browser: undefined } : abilities;
 }
