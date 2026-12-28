@@ -1,52 +1,30 @@
 import { describe, expect, it, setDefaultTimeout, test } from 'bun:test';
-import { exists, mkdtemp, realpath, symlink } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { exists, symlink } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { FakeStep } from '@udon/model-fake';
 
-import { findPainted } from './away.fixture.ts';
-import { createDesk, waitForFile } from './desk.fixture.ts';
-import type { Desk } from './desk.fixture.ts';
+import { waitForPainted } from './away.fixture.ts';
+import { waitForFile } from './desk.fixture.ts';
+import {
+  bash,
+  createGuardedDesk,
+  hasPrograms,
+  IN_PLACE,
+  REFUSED,
+  RESULTS,
+  SEATBELT,
+} from './in-place.fixture.ts';
 import { ENTER, openPlaces } from './move.fixture.ts';
 import { ask, git } from './shared-files.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
 
-const IN_PLACE = ['--sandbox', 'in-place'] as const;
-/** What macOS and Linux say. */
-const REFUSED = /Operation not permitted|Read-only file system/u;
-const RESULTS = { repeat: 'results' } as const;
-const SEATBELT = Bun.which('sandbox-exec');
-const hasPrograms =
-  SEATBELT !== null || ['bwrap', 'socat', 'rg'].every((name) => Bun.which(name) !== null);
-
-interface Guarded extends Desk {
-  /** A folder that belongs neither to the project nor to the temporary files of Udon. */
-  readonly outside: string;
-  readonly remote: string;
-}
-
-/** A project with one commit and a remote on this computer. */
-async function createGuardedDesk(): Promise<Guarded> {
-  const desk = await createDesk();
-  const outside = await realpath(await mkdtemp(path.join(tmpdir(), 'o-')));
-  const remote = path.join(outside, 'remote.git');
-  await git(outside, 'init', '--quiet', '--bare', remote);
-  await git(desk.repo, 'init', '--quiet');
-  // Without a name, git makes no commit anywhere, and a test would prove nothing.
-  await git(desk.repo, 'config', 'user.name', 'Dev');
-  await git(desk.repo, 'config', 'user.email', 'dev@example.com');
-  await git(desk.repo, 'add', '.');
-  await git(desk.repo, 'commit', '--quiet', '-m', 'first');
-  await git(desk.repo, 'remote', 'add', 'origin', remote);
-  return { ...desk, outside, remote };
-}
-
-function bash(command: string): FakeStep {
-  return { args: { command }, tool: 'bash' };
-}
+const CONTROL_R = '\u0012';
+/** An image with one point. */
+const DOT =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 /** With `--noproxy ''`, curl asks the way out of the sandbox also for this computer. */
 function visit(port: number | undefined): FakeStep {
@@ -126,6 +104,36 @@ describe.skipIf(!hasPrograms)('a session in place, with a wall', () => {
     expect(text).toContain('Udon did not write');
   });
 
+  it('has a temporary folder of its own, which goes away with the session', async () => {
+    const desk = await createGuardedDesk();
+
+    const { text } = await desk.run(
+      ['run', ...IN_PLACE, 'work'],
+      [
+        bash('echo x > "$TMPDIR/own.txt" && echo "$TMPDIR"'),
+        bash('echo x > ../shared.txt'),
+        RESULTS,
+      ],
+    );
+
+    const [own = ''] = text.split('\n');
+    expect(path.dirname(own)).toBe(path.dirname(desk.repo));
+    await expect(exists(own)).resolves.toBeFalse();
+    await expect(desk.file('../shared.txt').exists()).resolves.toBeFalse();
+  });
+
+  it('shows an image of the project to the agent', async () => {
+    const desk = await createGuardedDesk();
+    await desk.file('dot.png').write(Buffer.from(DOT, 'base64'));
+
+    const { text } = await desk.run(
+      ['run', ...IN_PLACE, 'look'],
+      [{ args: { path: 'dot.png' }, tool: 'read' }, RESULTS],
+    );
+
+    expect(text).toContain('Image dot.png');
+  });
+
   it('cannot change the repository that a work tree shares', async () => {
     const desk = await createGuardedDesk();
     const tree = path.join(desk.outside, 'tree');
@@ -190,10 +198,25 @@ describe.skipIf(!hasPrograms)('a session in place, with a wall', () => {
     expect(places).toMatch(/Your folder with a wall\s+in use/u);
   });
 
+  it('saves the rules of the project after a yes, also with the wall', async () => {
+    const desk = await createGuardedDesk();
+    const team = [{ lookFor: 'Each query filters by the user.', name: 'own-data' }];
+    const proposal = { args: { personal: [], team }, tool: 'save_cares' };
+    await using screen = await desk.open([proposal, { text: 'It is saved.' }], IN_PLACE);
+    await screen.waitFor('What should we make?');
+    await screen.press(`/care nobody sees the data of others${ENTER}`);
+    await screen.waitFor('Watch for this from now on?');
+
+    await screen.press(CONTROL_R);
+    await screen.waitFor('It is saved.');
+
+    await expect(desk.file('.udon/config.yaml').text()).resolves.toContain('own-data:');
+  });
+
   it('keeps the wall around the copy when the developer leaves', async () => {
     const desk = await createGuardedDesk();
     const wait = 'touch ready; for turn in $(seq 600); do [ -e go ] && break; sleep 0.1; done';
-    const commit = 'touch wall.txt; git add .; git commit -m second; touch "$TMPDIR/tried"';
+    const commit = 'touch new.txt; git add .; git commit -m second; touch wall.txt';
     await using screen = await desk.open([bash(wait), bash(commit), { text: 'Ready.' }], IN_PLACE);
     await screen.waitFor('What should we make?');
     await screen.press(`work${ENTER}`);
@@ -203,9 +226,8 @@ describe.skipIf(!hasPrograms)('a session in place, with a wall', () => {
     await screen.exited;
     // Udon goes to the copy only between two steps.
     await desk.file('go').write('');
-    await waitForFile(desk.file('../tried'));
+    const painted = await waitForPainted(desk);
 
-    const painted = String(await findPainted(desk));
     const copy = path.join(desk.home, 'jobs', path.dirname(painted));
     expect(painted).toEndWith('wall.txt');
     await expect(ask(copy, 'log', '--format=%s')).resolves.toBe('first');

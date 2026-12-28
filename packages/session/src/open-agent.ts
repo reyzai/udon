@@ -42,7 +42,7 @@ export async function openAgent(
   const { conversation, model, row } = found;
   const decisions = new Decisions({ onEvent, record, row });
   const findings = new Findings();
-  const file = await ProjectFile.open(row.repo, { dialog: onRecipe, home, record });
+  const file = await ProjectFile.open(row.repo, { dialog: onRecipe, home, place, record });
   const own = describeOwn(options, place, row.repo);
   const writer = { ...own, place, record, sessionId: row.id };
   const { tools, ...opened } = createAgentTools(writer, {

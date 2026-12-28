@@ -3,7 +3,7 @@ import { RECIPE_FILE } from '@udon/environment';
 import type { CommandRequest } from '@udon/provider-api';
 import type { JobRecord } from '@udon/workspace';
 
-import { createFileTools, readOwn } from './files.ts';
+import { createFileTools, createOwnFiles } from './files.ts';
 import { hideResults } from './hide-results.ts';
 import { openOutputFile } from './output.ts';
 import { createRecipeTool } from './recipe-tool.ts';
@@ -23,7 +23,7 @@ export interface ToolOptions {
 /** All tools of the agent. */
 export function createTools(options: ToolOptions): readonly ReturnType<typeof defineTool>[] {
   const { files, folder, tryRecipe, writeFile } = options.place;
-  const held = writeFile && { read: readOwn, write: writeFile };
+  const held = writeFile && createOwnFiles(writeFile);
   const tools = [createCommandTool(options), ...createFileTools(folder, files ?? held)];
   if (files !== undefined && tryRecipe !== undefined) {
     tools.push(

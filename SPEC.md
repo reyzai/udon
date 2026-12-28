@@ -675,15 +675,20 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - Memory, CPU and image will go to the config, never into this value.
 - `in-place` is for programs that start `udon run` where nobody looks, for example Soba. Built on 2026-12-28. Every other sandbox works in a copy, so a program that shows the change of the folder would not see it.
   - `@anthropic-ai/sandbox-runtime` (Apache-2.0) builds the wall: Seatbelt on macOS, bubblewrap on Linux. It is a research preview, so Udon pins one version.
-  - Commands write only in the project and in the temporary folder. The `.git` of the project is read-only, and also the folder that a work tree shares. Git judges a command by its text only in other tools; here the system refuses the write, in each form of the command.
+  - Commands write only in the project and in a temporary folder that belongs to this session. The wall gives it to them as `TMPDIR`, and it goes away with the session. The folder that all programs of the computer share is closed: Udon and other programs trust what they put there. A program that ignores `TMPDIR` fails, for example `mktemp` without a name on macOS.
+  - The package opens `/tmp/claude`, `~/.npm/_logs` and `~/.claude/debug` by itself, and Udon closes them again.
+  - The `.git` of the project is read-only, and also the folder that a work tree shares. The same holds for each repository inside of the project: a clone, a submodule with files or without, and a Git folder that a `.git` file names.
+  - Udon looks into each folder of the project for them when a session starts. No folder is left out, also no package. 164,000 folders take 2 to 3 seconds. After 30 seconds, or with a folder that it cannot read, no agent starts.
+  - On macOS, no new repository can start in the project, because its settings can name a program that runs when the developer uses git there. On Linux, only the places of the submodules have this. Git judges a command by its text only in other tools; here the system refuses the write, in each form of the command.
   - The network is closed, also to this computer. `allowed-hosts` in the personal file opens hosts. A project cannot open one, because it can come from anybody. The host of a Git remote opens a push too.
   - Both are necessary. A push of a commit that exists needs no write in `.git`.
-  - The write and edit tools start a small process inside of the wall, so a link leads them no further than a command. There is no check before the write that a link could pass.
+  - The write and edit tools start a small process inside of the wall, so a link leads them no further than a command. There is no check before the write that a link could pass. The file with the rules of the project goes the same way after a yes, and so does the deletion of the temporary folder.
   - Udon tries one command first. When the wall does not stand, for example inside another sandbox, no agent starts. On Linux, a missing seccomp helper stops the start too, because commands would then reach the sockets of other programs. The compiled program has no such helper yet, so there `in-place` works only from the source.
   - The session keeps the wall when it goes on later, and in its copy when the developer leaves.
   - The mode counts for all steps, because the files are those of the developer.
   - It does not hold: what the agent reads, the variables of the developer, a service over MCP, the browser and the web search. A script that the agent changes can run later without the wall.
-  - The package also leaves `/tmp/claude`, `~/.npm/_logs` and `~/.claude/debug` open for writes. A program that opens a port does not start on macOS.
+  - A folder with the files of a bare repository, such as `HEAD`, `objects` and `config`, counts as a repository for Git also without the name `.git`. The wall does not stop it. `git config --global safe.bareRepository explicit` does.
+  - A program that opens a port does not start on macOS.
 - Only `providers/sandbox/local` knows the engines. They share all code, and differ in a few options.
 - No folder of the computer is in the container. Files go only by sync, so a command cannot reach the other files of the developer.
 - With Docker and Podman, a command reaches the internet, but no private address: not this computer, not its network, not another container. Only port 53 of the name server stays open.

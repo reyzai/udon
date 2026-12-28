@@ -4,6 +4,8 @@ import { waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 
 const ENTER = '\r';
+const LOOK_MS = 50;
+const WAIT_MS = 25_000;
 export const PAINT = { args: { command: 'echo blue > wall.txt' }, tool: 'bash' } as const;
 
 /** The agent leaves a file where it works. */
@@ -13,9 +15,23 @@ export function createCopyWork(): Parameters<Desk['open']>[0] {
 
 /** The file of `PAINT` in the copy of a session. */
 export async function findPainted(desk: Desk): Promise<string | undefined> {
-  const jobs = path.join(desk.home, 'jobs');
-  const found = await Array.fromAsync(new Bun.Glob('*/*/wall.txt').scan({ cwd: jobs }));
-  return found[0];
+  const [found] = await Array.fromAsync(new Bun.Glob('jobs/*/*/wall.txt').scan({ cwd: desk.home }));
+  return found === undefined ? undefined : path.relative('jobs', found);
+}
+
+/** Waits for the file of `findPainted`. */
+export async function waitForPainted(desk: Desk): Promise<string> {
+  const deadline = performance.now() + WAIT_MS;
+  for (;;) {
+    const painted = await findPainted(desk);
+    if (painted !== undefined) {
+      return painted;
+    }
+    if (performance.now() > deadline) {
+      throw new Error('No copy got its file in time.');
+    }
+    await Bun.sleep(LOOK_MS);
+  }
 }
 
 export async function useManualMode(desk: Desk): Promise<void> {

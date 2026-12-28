@@ -9,7 +9,7 @@ import { openOwnFolder } from './own-folder.ts';
 import type { Workplace } from './workplace.ts';
 
 const LIMITS =
-  'A wall holds each command: it writes only in the project and in $TMPDIR, .git is read-only, and it reaches only hosts that the developer allowed. So do not commit, push or install packages, and look for no way around it. Say in your answer what the developer has to do themselves.';
+  'A wall holds each command: it writes only in the project and in $TMPDIR, .git is read-only, it starts no new repository in the project, and it reaches only hosts that the developer allowed. So do not commit, push or install packages, and look for no way around it. Say in your answer what the developer has to do themselves.';
 
 type OwnPlaceOptions = Pick<OpenSessionOptions, 'home' | 'openInPlace' | 'runner'>;
 

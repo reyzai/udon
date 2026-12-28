@@ -1,5 +1,6 @@
-import { realpath } from 'node:fs/promises';
+import { mkdtemp, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 import type { SandboxManager } from '@anthropic-ai/sandbox-runtime';
 import { quote } from '@udon/command-runner';
@@ -7,9 +8,21 @@ import type { CommandRequest, InPlaceFolder, InPlaceSandbox } from '@udon/provid
 
 import { localRunner } from './runner.ts';
 
-type Manager = typeof SandboxManager;
+interface Wall {
+  readonly folder: string;
+  readonly manager: typeof SandboxManager;
+  /** The commands of this session have it for themselves. */
+  readonly temporary: string;
+}
 
 const WRITE = 'mkdir -p "$(dirname "$UDON_FILE")" && cat > "$UDON_FILE"';
+
+const CLEAN = 'rm -rf "$TMPDIR"';
+/**
+ * No repository starts in the project, because its settings can name a program that runs when the
+ * developer looks there with git. Only macOS takes such a pattern.
+ */
+const NEW_REPOSITORIES = process.platform === 'darwin' ? ['**/.[gG][iI][tT]'] : [];
 
 /**
  * Lets the system of this computer hold every command: Seatbelt on macOS, bubblewrap on Linux. A
@@ -20,33 +33,46 @@ export async function openInPlaceSandbox(
   allowedHosts: readonly string[],
 ): Promise<InPlaceSandbox> {
   // It loads a proxy and its certificates, and most sessions need neither.
-  const { SandboxManager: manager } = await import('@anthropic-ai/sandbox-runtime');
+  const { getDefaultWritePaths, SandboxManager: manager } =
+    await import('@anthropic-ai/sandbox-runtime');
   await using undo = new AsyncDisposableStack();
   undo.defer(async () => manager.reset());
+  // Other programs use these too, and the package opens them for writing in each sandbox.
+  const shared = getDefaultWritePaths().filter((name) => !name.startsWith('/dev/'));
+  // Programs outside of the wall trust what is in the folder that all of them share.
+  const temporary = await realpath(await mkdtemp(path.join(tmpdir(), 'udon-wall-')));
+  const wall = { folder, manager, temporary };
   await orNoWall(async () => {
     await manager.initialize({
       filesystem: {
-        allowWrite: [folder, await realpath(tmpdir())].map((path) => toLiteral(path)),
+        allowWrite: [folder, temporary].map((name) => toLiteral(name)),
         denyRead: [],
-        denyWrite: readOnly.map((path) => toLiteral(path)),
+        denyWrite: [
+          ...[...readOnly, ...shared].map((name) => toLiteral(name)),
+          ...NEW_REPOSITORIES.map((pattern) => path.join(folder, pattern)),
+        ],
       },
       network: { allowedDomains: [...allowedHosts], deniedDomains: [] },
     });
-    await tryWall(manager, folder);
+    await tryWall(wall);
+  });
+  // A process of the agent can still run and make a link, so the deletion has the same limits.
+  undo.defer(async () => {
+    await runHeld(wall, { command: CLEAN });
   });
   const cleanup = undo.move();
   return {
     findRunning: localRunner.findRunning,
-    run: async (request) => run(manager, request),
+    run: async (request) => run(wall, request),
     stop: localRunner.stop,
-    writeFile: async (file, content) => write(manager, { content, file, folder }),
+    writeFile: async (file, content) => write(wall, file, content),
     [Symbol.asyncDispose]: async () => cleanup.disposeAsync(),
   };
 }
 
 /** The name of a folder can have signs that are a pattern for the sandbox. */
-function toLiteral(path: string): { readonly literal: true; readonly path: string } {
-  return { literal: true, path };
+function toLiteral(name: string): { readonly literal: true; readonly path: string } {
+  return { literal: true, path: name };
 }
 
 async function orNoWall(build: () => Promise<void>): Promise<void> {
@@ -62,36 +88,29 @@ async function orNoWall(build: () => Promise<void>): Promise<void> {
 }
 
 /** The system can refuse the sandbox only when a command starts, for example inside another one. */
-async function tryWall(manager: Manager, folder: string): Promise<void> {
+async function tryWall(wall: Wall): Promise<void> {
   // Without a part that is only a warning, commands reach the sockets of other programs.
-  const [warning] = manager.checkDependencies().warnings;
-  const problem = warning ?? (await runHeld(manager, { command: 'true', folder }));
+  const [warning] = wall.manager.checkDependencies().warnings;
+  const problem = warning ?? (await runHeld(wall, { command: 'true' }));
   if (problem !== undefined) {
     throw new Error(problem);
   }
 }
 
-async function run(manager: Manager, request: CommandRequest): Promise<number> {
+async function run(wall: Wall, request: CommandRequest): Promise<number> {
   try {
-    return await localRunner.run({ ...request, command: await wrap(manager, request.command) });
+    return await localRunner.run({ ...request, command: await wrap(wall, request.command) });
   } finally {
-    manager.cleanupAfterCommand();
+    wall.manager.cleanupAfterCommand();
   }
 }
 
 /** A process inside of the wall writes, so a link leads no further than for a command. */
-async function write(
-  manager: Manager,
-  {
-    content,
-    file,
-    folder,
-  }: { readonly content: Uint8Array; readonly file: string; readonly folder: string },
-): Promise<void> {
-  const problem = await runHeld(manager, { command: WRITE, content, file, folder });
+async function write(wall: Wall, file: string, content: Uint8Array): Promise<void> {
+  const problem = await runHeld(wall, { command: WRITE, content, file });
   if (problem !== undefined) {
     throw new Error(
-      `Udon did not write ${file}. This session can change only the project and the temporary folder, and never .git. ${problem}`,
+      `Udon did not write ${file}. This session can change only the project and $TMPDIR, and never .git. ${problem}`,
     );
   }
 }
@@ -100,17 +119,16 @@ interface HeldCommand {
   readonly command: string;
   readonly content?: Uint8Array;
   readonly file?: string;
-  readonly folder: string;
 }
 
 /** Runs a short command of Udon, and gives what it says when it fails. */
 async function runHeld(
-  manager: Manager,
-  { command, content = new Uint8Array(), file, folder }: HeldCommand,
+  wall: Wall,
+  { command, content = new Uint8Array(), file }: HeldCommand,
 ): Promise<string | undefined> {
   try {
-    const child = Bun.spawn(['/bin/sh', '-c', await wrap(manager, command)], {
-      cwd: folder,
+    const child = Bun.spawn(['/bin/sh', '-c', await wrap(wall, command)], {
+      cwd: wall.folder,
       env: { ...Bun.env, UDON_FILE: file },
       stderr: 'pipe',
       stdin: new Blob([content]),
@@ -120,12 +138,12 @@ async function runHeld(
     const [errors, exitCode] = await Promise.all([child.stderr.text(), child.exited]);
     return exitCode === 0 ? undefined : errors.trim() || `exit code ${exitCode}`;
   } finally {
-    manager.cleanupAfterCommand();
+    wall.manager.cleanupAfterCommand();
   }
 }
 
-async function wrap(manager: Manager, command: string): Promise<string> {
-  // The sandbox sets a folder of its own, which other programs of the developer share.
-  const own = `export TMPDIR=${quote(tmpdir())}\n${command}`;
+async function wrap({ manager, temporary }: Wall, command: string): Promise<string> {
+  // The package names a folder that other programs share.
+  const own = `export TMPDIR=${quote(temporary)}\n${command}`;
   return manager.wrapWithSandbox(own, Bun.which('bash') ?? '/bin/sh');
 }

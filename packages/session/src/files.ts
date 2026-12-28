@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -40,6 +40,11 @@ export function createFileTools(
   ];
 }
 
+/** The files of this computer, with another way to write them. */
+export function createOwnFiles(write: AgentFiles['write']): AgentFiles {
+  return { findImageType: detectSupportedImageMimeTypeFromFile, read: readOwn, write };
+}
+
 /** Reads a file of this computer. Gives undefined when there is none. */
 export async function readOwn(name: string): Promise<Uint8Array | undefined> {
   const file = Bun.file(name);
@@ -49,7 +54,7 @@ export async function readOwn(name: string): Promise<Uint8Array | undefined> {
 type Operations = EditOperations & ReadOperations & WriteOperations;
 
 /** Lets the tools of Pi work with files that they cannot reach themselves. */
-function createOperations({ read, write }: AgentFiles): Operations {
+function createOperations({ findImageType, read, write }: AgentFiles): Operations {
   // Pi asks if a file is there and then reads it. One way to the sandbox is enough for both.
   let asked: { readonly content: Buffer; readonly file: string } | undefined;
   const load = async (file: string): Promise<Buffer> => {
@@ -64,6 +69,9 @@ function createOperations({ read, write }: AgentFiles): Operations {
       asked = { content: await load(file), file };
     },
     detectImageMimeType: async (file) => {
+      if (findImageType !== undefined) {
+        return findImageType(file);
+      }
       const content = asked?.file === file ? asked.content : await load(file);
       return detectImage(content);
     },
@@ -84,7 +92,8 @@ async function detectImage(content: Buffer): Promise<string | null> {
   const folder = await mkdtemp(path.join(tmpdir(), 'udon-image-'));
   try {
     const file = path.join(folder, 'image');
-    await Bun.write(file, content);
+    // It never follows a link that another program puts there first.
+    await writeFile(file, content, { flag: 'wx' });
     return await detectSupportedImageMimeTypeFromFile(file);
   } finally {
     await rm(folder, { force: true, recursive: true });

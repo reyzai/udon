@@ -19,6 +19,7 @@ import { writeCareHead } from './care-text.ts';
 import type { Cares } from './care-text.ts';
 import type { RecipeDialog, RecipeQuestion } from './recipe-gate.ts';
 import type { UsefulCheck } from './useful-check.ts';
+import type { Workplace } from './workplace.ts';
 
 const NOT_SAVED =
   'Nothing is saved, because the developer did not say yes. Ask what they want to change.';
@@ -28,6 +29,7 @@ export interface ProjectFileOptions {
   readonly dialog: RecipeDialog | undefined;
   /** The folder with the personal file. */
   readonly home: string;
+  readonly place: Pick<Workplace, 'isCopy' | 'writeFile'>;
   readonly record: Trust;
 }
 
@@ -145,11 +147,15 @@ export class ProjectFile {
   }
 
   async #write(before: string, text: string): Promise<void> {
-    const { record } = this.#options;
+    const { place, record } = this.#options;
     if ((await this.read()) !== before) {
       throw new Error(`Nothing is saved, because ${JOBS_FILE} changed in between. Try it again.`);
     }
-    await Bun.write(await findJobsFile(this.#project), text);
+    const file = await findJobsFile(this.#project);
+    // The agent of a session in place can put a link there after the look.
+    await (place.isCopy || place.writeFile === undefined
+      ? Bun.write(file, text)
+      : place.writeFile(file, Buffer.from(text)));
     // The yes was for the rules, so it does not count for jobs that nobody has allowed yet.
     const trusted = record.trustedJobs(this.#project);
     // Agents that the developer allowed and somebody took out: the next question has to show that.

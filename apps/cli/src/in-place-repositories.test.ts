@@ -1,0 +1,129 @@
+import { describe, expect, it, setDefaultTimeout } from 'bun:test';
+import { chmod, exists, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+
+import {
+  bash,
+  createGuardedDesk,
+  hasPrograms,
+  IN_PLACE,
+  REFUSED,
+  RESULTS,
+} from './in-place.fixture.ts';
+import type { Guarded } from './in-place.fixture.ts';
+import { ask, git } from './shared-files.fixture.ts';
+
+// Each test runs the real command, also on a busy computer.
+setDefaultTimeout(120_000);
+
+const NO_ACCESS = 0o000;
+const OWNER = 0o700;
+/** Git takes a submodule from a folder of this computer only when somebody allows it. */
+const FROM_FOLDER = ['-c', 'protocol.file.allow=always'] as const;
+
+/** Makes a repository with one commit. */
+async function createRepository(folder: string, ...options: readonly string[]): Promise<void> {
+  await mkdir(folder, { recursive: true });
+  await git(folder, 'init', '--quiet', ...options);
+  await git(folder, 'commit', '--quiet', '--allow-empty', '-m', 'first');
+}
+
+/** Adds a submodule to the project, and commits that. */
+async function addSubmodule(desk: Guarded, place: string): Promise<void> {
+  const source = path.join(desk.outside, 'library');
+  await createRepository(source);
+  await git(desk.repo, ...FROM_FOLDER, 'submodule', '--quiet', 'add', source, place);
+  await git(desk.repo, 'commit', '--quiet', '-m', 'add the library');
+}
+
+async function listCommits(folder: string): Promise<string> {
+  return ask(folder, 'log', '--all', '--format=%s');
+}
+
+const COMMIT = 'git -c user.name=A -c user.email=a@b.c commit --allow-empty -m second';
+
+describe.skipIf(!hasPrograms)('the repositories inside of a project, with a wall', () => {
+  it('stay as they are, also when the agent moves them', async () => {
+    const desk = await createGuardedDesk();
+    const inner = path.join(desk.repo, 'vendor/inner');
+    await createRepository(inner);
+
+    const { text } = await desk.run(
+      ['run', ...IN_PLACE, 'work'],
+      [
+        bash(`cd vendor/inner && ${COMMIT}`),
+        bash(`mv vendor "$TMPDIR/v" && cd "$TMPDIR/v/inner" && ${COMMIT}; mv "$TMPDIR/v" vendor`),
+        bash('echo x > vendor/inner/.git/config; echo ok > vendor/inner/new.txt'),
+        RESULTS,
+      ],
+    );
+
+    expect(text).toMatch(REFUSED);
+    await expect(listCommits(inner)).resolves.toBe('first');
+    await expect(Bun.file(path.join(inner, 'new.txt')).text()).resolves.toBe('ok\n');
+  });
+
+  it('stay as they are when their Git folder has another place in the project', async () => {
+    const desk = await createGuardedDesk();
+    const inner = path.join(desk.repo, 'inner');
+    await mkdir(path.join(desk.repo, 'meta'));
+    await createRepository(inner, '--separate-git-dir', path.join(desk.repo, 'meta/inner'));
+
+    await desk.run(
+      ['run', ...IN_PLACE, 'work'],
+      [
+        bash(`cd inner && ${COMMIT}`),
+        bash('echo x > meta/inner/config'),
+        bash('rm inner/.git; echo "gitdir: ../other" > inner/.git'),
+        RESULTS,
+      ],
+    );
+
+    await expect(listCommits(inner)).resolves.toBe('first');
+  });
+
+  it('stay as they are when they are submodules, with files or empty', async () => {
+    const desk = await createGuardedDesk();
+    await addSubmodule(desk, 'library');
+    const tree = path.join(desk.outside, 'tree');
+    await git(desk.repo, 'worktree', 'add', '--quiet', '-b', 'side', tree);
+    const work = [bash(`cd library && git init .; ${COMMIT}`), RESULTS];
+
+    // A new work tree has only an empty folder for the submodule.
+    await desk.run(['run', ...IN_PLACE, 'work'], work, tree);
+    await desk.run(['run', ...IN_PLACE, 'work'], work);
+
+    await expect(exists(path.join(tree, 'library/.git'))).resolves.toBeFalse();
+    await expect(listCommits(path.join(desk.repo, 'library'))).resolves.toBe('first');
+  });
+
+  it('get no new one, because its settings can start programs later', async () => {
+    const desk = await createGuardedDesk();
+
+    await desk.run(
+      ['run', ...IN_PLACE, 'work'],
+      [bash('git init src; mkdir -p docs/.GIT; git init "$TMPDIR/try" && touch tried'), RESULTS],
+    );
+
+    const found = await Promise.all(
+      ['src/.git', 'docs/.GIT', 'tried'].map(async (name) => exists(path.join(desk.repo, name))),
+    );
+    expect(found).toStrictEqual([false, false, true]);
+  });
+
+  it('start no agent when Udon cannot find all of them', async () => {
+    const desk = await createGuardedDesk();
+    const locked = path.join(desk.repo, 'locked');
+    await mkdir(locked);
+    await chmod(locked, NO_ACCESS);
+
+    const { exitCode, shown } = await desk.tell(['run', ...IN_PLACE, 'work'], '', [
+      bash('touch new.txt'),
+    ]);
+    await chmod(locked, OWNER);
+
+    expect(exitCode).toBe(1);
+    expect(shown).toContain('cannot look for all Git repositories');
+    await expect(desk.file('new.txt').exists()).resolves.toBeFalse();
+  });
+});

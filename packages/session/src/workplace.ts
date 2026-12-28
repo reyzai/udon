@@ -28,6 +28,8 @@ export type FileChoice = 'agent' | 'developer';
 
 /** The files that the tools of the agent use. */
 export interface AgentFiles {
+  /** For files of this computer. Gives null for a file that is no image. */
+  readonly findImageType?: (file: string) => Promise<string | null>;
   /** Gives undefined when there is no such file. */
   readonly read: (file: string) => Promise<Uint8Array | undefined>;
   readonly write: (file: string, content: Uint8Array) => Promise<void>;
