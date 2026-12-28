@@ -4,11 +4,11 @@ import { findProject, refuseHome } from '@udon/workspace';
 import type { Holds, JobPlace, JobRecord, SessionRow } from '@udon/workspace';
 
 import { findProvider } from './find-provider.ts';
-import { findState, NO_SANDBOX } from './job-places.ts';
+import { findState, isOnThisComputer, NO_SANDBOX } from './job-places.ts';
 import { noteRecipe, tellLostRecipe } from './known-recipe.ts';
 import { checkOldPlace, describeMove, dropOldPlace, orRest } from './move.ts';
 import type { OpenSessionOptions } from './options.ts';
-import { openNewCopy, openOwnFolder } from './own-folder.ts';
+import { openOwnCopy, openOwnPlace } from './own-place.ts';
 import { RecipeGate } from './recipe-gate.ts';
 import { openSandboxPlace } from './workplace.ts';
 import type { Workplace } from './workplace.ts';
@@ -72,10 +72,9 @@ async function openAway(
   needs: WorkplaceNeeds,
   project: string,
 ): Promise<Workplace> {
-  const { home, runner, sandbox: name = NO_SANDBOX } = options;
-  const { record, row } = needs;
-  return name === NO_SANDBOX
-    ? openNewCopy({ home, project, record, sessionId: row.id }, runner)
+  const { sandbox: name = NO_SANDBOX } = options;
+  return isOnThisComputer(name)
+    ? openOwnCopy(options, needs, { name, project })
     : openPlace(options, needs, { isLocked: false, name, project, saved: null, wanted: project });
 }
 
@@ -89,20 +88,20 @@ interface Wanted {
 }
 
 async function openPlace(
-  { home, onRecipe, onRemote, onStep, runner, sandboxes }: OpenSessionOptions,
+  options: OpenSessionOptions,
+  needs: WorkplaceNeeds,
+  place: Wanted,
+): Promise<Workplace> {
+  return isOnThisComputer(place.name)
+    ? openOwnPlace(options, needs, place)
+    : openSandbox(options, needs, place);
+}
+
+async function openSandbox(
+  { home, onRecipe, onRemote, onStep, sandboxes }: OpenSessionOptions,
   { onEvent, record, row }: WorkplaceNeeds,
   { isLocked, name, project, saved, wanted }: Wanted,
 ): Promise<Workplace> {
-  if (name === NO_SANDBOX) {
-    const state = findState(home, row.id);
-    return wanted === project
-      ? openOwnFolder({
-          folder: row.repo,
-          leaving: { home, project, record, sessionId: row.id },
-          runner,
-        })
-      : openOwnFolder({ copyOf: { project, state }, folder: wanted, runner });
-  }
   if (saved !== null && !isLocked) {
     throw new Error(`Another session works in ${wanted}. Close it first.`);
   }

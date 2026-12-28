@@ -1,4 +1,4 @@
-import { MODES } from '@udon/events';
+import { IN_PLACE, MODES } from '@udon/events';
 import type { Mode } from '@udon/events';
 import { z } from 'zod';
 
@@ -43,7 +43,7 @@ export class ModeSwitch {
   }
 
   public next(host: CommandHost): void {
-    if (findSandbox(host) !== null) {
+    if (isOnlyForServices(host)) {
       host.view.tell(IN_SANDBOX);
       return;
     }
@@ -54,7 +54,7 @@ export class ModeSwitch {
   async #use(host: CommandHost, mode: Mode): Promise<void> {
     this.#mode = mode;
     host.talk.transcript.setMode(mode);
-    host.view.tell(findSandbox(host) === null ? `${mode} mode: ${HINTS[mode]}` : IN_SANDBOX);
+    host.view.tell(isOnlyForServices(host) ? IN_SANDBOX : `${mode} mode: ${HINTS[mode]}`);
     await Promise.all([host.talk.setMode(mode), host.save()]);
   }
 }
@@ -62,6 +62,12 @@ export class ModeSwitch {
 /** Another screen can have changed it, and the words of a guest make it stricter. */
 function findMode({ talk }: CommandHost, own: Mode): Mode {
   return talk.transcript.facts.mode ?? own;
+}
+
+/** Behind a wall in place, the agents still change the files of the developer. */
+function isOnlyForServices(host: CommandHost): boolean {
+  const sandbox = findSandbox(host);
+  return sandbox !== null && sandbox !== IN_PLACE;
 }
 
 /** The sandbox of the session, or the one that it gets with the first message. Null for none. */

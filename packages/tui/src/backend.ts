@@ -39,6 +39,8 @@ export interface Machine {
 /** Where a session works. It has no sandbox when it works in the folder of the developer. */
 export interface Place {
   readonly folder: string;
+  /** A wall holds the agent in this folder. */
+  readonly hasWall?: boolean;
   readonly sandbox?: {
     readonly name: string;
     /** The folder as the agent knows it. */

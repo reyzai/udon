@@ -1,6 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 
+import { IN_PLACE } from '@udon/events';
 import { NO_SANDBOX, SETUP_MESSAGE } from '@udon/session';
 
 import { findHome, nameSandbox } from './home.ts';
@@ -16,8 +17,8 @@ export interface SetUpOptions {
 /** Lets the agent write the recipe of this project. Gives the exit code. */
 export async function setUp({ model, sandbox }: SetUpOptions): Promise<number> {
   const name = nameSandbox(sandbox) ?? 'local';
-  if (name === 'local:folder' || name === NO_SANDBOX) {
-    throw new Error('This place has no wall, so a recipe cannot run there. Use a container.');
+  if (['local:folder', NO_SANDBOX, IN_PLACE].includes(name)) {
+    throw new Error('A recipe installs programs, so it cannot run there. Use a container.');
   }
   const exitCode = await runSession({ json: false, message: SETUP_MESSAGE, model, sandbox: name });
   if (

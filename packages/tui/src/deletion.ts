@@ -1,3 +1,5 @@
+import { IN_PLACE } from '@udon/events';
+
 import type { EarlierSession } from './backend.ts';
 import type { CommandHost } from './command-host.ts';
 import { cut, toLine } from './text.ts';
@@ -68,7 +70,7 @@ export class Deletion {
 
 /** Work that is only there goes too, so the question names it. */
 function nameParts({ isCopy, sandbox }: EarlierSession): string {
-  if (sandbox !== null) {
+  if (sandbox !== null && sandbox !== IN_PLACE) {
     return 'its sandbox and the work that is only there';
   }
   return isCopy ? 'its copy and the work that is only there' : '';

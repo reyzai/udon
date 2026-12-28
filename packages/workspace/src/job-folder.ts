@@ -22,6 +22,18 @@ export async function findProject(folder: string): Promise<string> {
   return root === '' ? folder : root;
 }
 
+/** The folders with the commits and the settings of a project. A work tree shares one of them. */
+export async function findGitFolders(project: string): Promise<readonly string[]> {
+  const found = await readLine(
+    openOwnGit(project)(['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'], {
+      answers: [0, NO_REPOSITORY],
+    }),
+  );
+  return [
+    ...new Set([path.join(project, '.git'), ...found.split('\n').filter((line) => line !== '')]),
+  ];
+}
+
 /** A home folder is no project. The sandbox would get all of it, and also the files of Udon. */
 export async function refuseHome(project: string, home: string): Promise<void> {
   // A link can lead to either of them.

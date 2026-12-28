@@ -23,6 +23,9 @@ const MAX_PERCENT = 100;
 /** A timer cannot wait much longer than three weeks. */
 const MAX_MINUTES = 30_000;
 
+/** Never a star alone, because that would open the whole network. */
+const HOST = /^(?:\*\.)?[\w-]+(?:\.[\w-]+)+(?::\d+)?$/u;
+
 /** `claude: [default, work]`. The first account that is free does the work. */
 const accounts = z.record(
   z.string(),
@@ -36,6 +39,15 @@ const accounts = z.record(
 const config = z.strictObject({
   /** The accounts of each provider, in their order. It holds only names, never a key. */
   accounts: accounts.default({}),
+  /**
+   * The hosts that a session `in-place` reaches, for example `registry.npmjs.org`. The host of a Git
+   * remote opens the way for a push too. Only this file can name them, never the one of a project.
+   */
+  'allowed-hosts': z
+    .array(
+      z.string().regex(HOST, 'Name a host, for example "registry.npmjs.org" or "*.npmjs.org".'),
+    )
+    .default([]),
   /** The sessions that work without a screen. */
   background: z
     .strictObject({

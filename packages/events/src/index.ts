@@ -27,6 +27,12 @@ export type { PartNews, Piece, Fleet, FleetCheck, FleetFinding, FleetPart } from
 /** The version of the event stream. A reader refuses a version that it does not know. */
 export const STREAM_VERSION = 20;
 
+/**
+ * The place of a session that works in the folder of the developer, and that a wall holds there. It
+ * is no provider of sandboxes, because it makes no copy.
+ */
+export const IN_PLACE = 'in-place';
+
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
   cachedTokens: z.number(),
@@ -64,7 +70,7 @@ const udonEvent = z.discriminatedUnion('type', [
     modelName: z.string(),
     repo: z.string(),
     resumed: z.boolean(),
-    /** The sandbox provider. Null when the session works in `repo` itself. */
+    /** The sandbox provider, or `in-place`. Null when nothing holds the agent. */
     sandbox: z.string().nullable(),
     sessionId: z.string(),
     type: z.literal('session_opened'),

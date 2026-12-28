@@ -11,7 +11,7 @@ import { waitBeforeCalls } from './wait-before-calls.ts';
 export interface Permission {
   /** The developer can change it while the agent works. */
   readonly readMode: () => Mode;
-  /** A sandbox holds all other steps. */
+  /** A sandbox holds all other steps, and the files in it are a copy. */
   readonly onlyServices?: boolean;
   /** Gives false when nobody is there to answer. */
   readonly ask: (question: CallQuestion, signal: AbortSignal | undefined) => Promise<boolean>;

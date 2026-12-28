@@ -6,6 +6,7 @@ import { Type } from 'typebox';
 import { noteDecisions, readOrNothing } from './decision-notes.ts';
 import type { ReadProjectFile, Tool } from './decision-notes.ts';
 import type { Decisions, NewDecision } from './decisions.ts';
+import { readOwn } from './files.ts';
 import { mendQuote } from './mend-arguments.ts';
 import { toPlainLine } from './work.ts';
 import type { Workplace } from './workplace.ts';
@@ -34,11 +35,6 @@ export function addDecisions(
     ...tools.map((tool) => noteDecisions(tool, decisions, readFile)),
     createDecisionTool(decisions, readFile),
   ];
-}
-
-async function readOwn(name: string): Promise<Uint8Array | undefined> {
-  const file = Bun.file(name);
-  return (await file.exists()) ? file.bytes() : undefined;
 }
 
 /** The tool with which the agent names a choice that it makes without the developer. */

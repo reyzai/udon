@@ -9,6 +9,8 @@ import type { SandboxPlaceOptions } from './workplace.ts';
 export interface Place {
   /** The files on this computer. */
   readonly folder: string;
+  /** The session works right in `folder`, and a wall holds it there. */
+  readonly hasWall?: boolean;
   /** Missing when the agent works in the folder of the developer. */
   readonly sandbox?: Pick<Sandbox, 'folder' | 'isOnSharedMachine'> & {
     /** The provider. */

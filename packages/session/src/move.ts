@@ -1,4 +1,4 @@
-import { WorkLeftError } from '@udon/events';
+import { IN_PLACE, WorkLeftError } from '@udon/events';
 import type { Sandbox } from '@udon/provider-api';
 import { hasOpenQuestions, hasSandboxWork, listSandboxWork } from '@udon/workspace';
 import type { JobPlace } from '@udon/workspace';
@@ -64,9 +64,14 @@ export async function dropOldPlace(
 }
 
 export function describeMove(from: string, { folder, sandbox }: Workplace): string {
-  const place =
-    sandbox === null
-      ? 'right on the computer of the developer, without a sandbox. Your commands have all their rights there'
-      : `in the sandbox ${sandbox}`;
-  return `[Udon] The developer moved this session from "${from}". You work ${place} now, in the folder ${folder}. Only the files of the project came along. Programs that ran, data in databases, packages, and files that git ignores did not. Look before you rely on them.\n\n`;
+  return `[Udon] The developer moved this session from "${from}". You work ${describePlace(sandbox)} now, in the folder ${folder}. Only the files of the project came along. Programs that ran, data in databases, packages, and files that git ignores did not. Look before you rely on them.\n\n`;
+}
+
+function describePlace(sandbox: string | null): string {
+  if (sandbox === IN_PLACE) {
+    return 'right on the computer of the developer, behind a wall';
+  }
+  return sandbox === null
+    ? 'right on the computer of the developer, without a sandbox. Your commands have all their rights there'
+    : `in the sandbox ${sandbox}`;
 }

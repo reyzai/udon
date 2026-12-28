@@ -68,7 +68,21 @@ An agent fills the gaps in your request with guesses. Udon lists them: red is wh
 
 Work in your folder, or in a sandbox on this computer or on another one. Your editor sees each change live, and you can edit at the same time. `/setup` lets an agent write the recipe that a sandbox needs for your project. Before your files go to another computer, Udon asks you. When the agent deletes many files at once in its sandbox, you keep them until you say yes.
 
-Without a sandbox, choose how much the agent may do:
+An app can start Udon where nobody looks. `in-place` then puts a wall around your own folder, without a copy:
+
+```sh
+udon run --sandbox in-place "make the button blue"
+```
+
+The agent changes your files, but nothing outside of the project and the temporary folder. It cannot commit or push, because `.git` is read-only and the network is closed. Name the hosts that it may reach in `~/.config/udon/config.yaml`:
+
+```yaml
+allowed-hosts: [registry.npmjs.org]
+```
+
+The host of a Git remote opens the way for a push too. The wall uses Seatbelt on macOS. Linux needs `bubblewrap`, `socat` and `ripgrep`. When the wall cannot stand, no agent starts.
+
+Without a sandbox, and with `in-place`, choose how much the agent may do:
 
 | Mode     | What runs without you                                      |
 | -------- | ---------------------------------------------------------- |

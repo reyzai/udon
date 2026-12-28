@@ -75,6 +75,6 @@ export function writeCommand({ command, cwd, env }: CommandRequest, handle: stri
   ].join('\n');
 }
 
-function quote(text: string): string {
+export function quote(text: string): string {
   return `'${text.replaceAll("'", String.raw`'\''`)}'`;
 }

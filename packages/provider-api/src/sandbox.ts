@@ -29,6 +29,23 @@ export interface CommandRunner {
   readonly stop: (handle: string) => Promise<boolean>;
 }
 
+/** The folder of a sandbox in place. */
+export interface InPlaceFolder {
+  /** Commands can write only in here, and in the folder for temporary files. */
+  readonly folder: string;
+  /** Files and folders that nobody can change, also when they are in `folder`. */
+  readonly readOnly: readonly string[];
+}
+
+/**
+ * A wall around a folder of this computer, without a copy: the files are those of the developer.
+ * Its commands reach no host that the developer did not allow.
+ */
+export interface InPlaceSandbox extends AsyncDisposable, CommandRunner {
+  /** Writes a file with the limits of a command, and creates the folders above it. */
+  readonly writeFile: (file: string, content: Uint8Array) => Promise<void>;
+}
+
 /** Names what is installed for a project. Another key means that other things are installed. */
 export interface StateName {
   /** The folder of the project on this computer. */

@@ -1,5 +1,6 @@
 import { Renderable } from '@opentui/core';
 import type { MouseEvent, OptimizedBuffer, RenderContext } from '@opentui/core';
+import { IN_PLACE } from '@udon/events';
 
 import type { Machine, Place, Space } from './backend.ts';
 import { PANEL_PADDING } from './panel.ts';
@@ -86,7 +87,7 @@ export class MachineView extends Renderable {
     const { history, place } = this.#state;
     const { sandbox } = place ?? {};
     if (place !== undefined && sandbox === undefined) {
-      this.#drawNoSandbox(buffer, place.folder);
+      this.#drawOwnFolder(buffer, place);
       return;
     }
     const machine: Partial<Machine> = sandbox?.machine ?? {};
@@ -105,8 +106,8 @@ export class MachineView extends Renderable {
     }
   }
 
-  #drawNoSandbox(buffer: OptimizedBuffer, folder: string): void {
-    this.#drawChip(buffer, 'no sandbox', '');
+  #drawOwnFolder(buffer: OptimizedBuffer, { folder, hasWall = false }: Place): void {
+    this.#drawChip(buffer, hasWall ? IN_PLACE : 'no sandbox', '');
     this.#row += 1;
     this.#write(buffer, { strength: STRENGTH.quiet, text: 'Udon works right in your folder:' });
     this.#drawFolder(buffer, '', folder);

@@ -40,9 +40,15 @@ export function createFileTools(
   ];
 }
 
+/** Reads a file of this computer. Gives undefined when there is none. */
+export async function readOwn(name: string): Promise<Uint8Array | undefined> {
+  const file = Bun.file(name);
+  return (await file.exists()) ? file.bytes() : undefined;
+}
+
 type Operations = EditOperations & ReadOperations & WriteOperations;
 
-/** Lets the tools of Pi work with files that are not on this computer. */
+/** Lets the tools of Pi work with files that they cannot reach themselves. */
 function createOperations({ read, write }: AgentFiles): Operations {
   // Pi asks if a file is there and then reads it. One way to the sandbox is enough for both.
   let asked: { readonly content: Buffer; readonly file: string } | undefined;

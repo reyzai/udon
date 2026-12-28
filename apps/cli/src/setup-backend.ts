@@ -1,3 +1,4 @@
+import { IN_PLACE } from '@udon/events';
 import { readRecipe, takeSetupHint } from '@udon/session';
 import type { Backend } from '@udon/tui';
 
@@ -12,8 +13,9 @@ export function createSetupBackend(
   return {
     findSetupPlace: async () => {
       const usual = await chooseSandbox(sandbox, repo);
-      // These two have no wall, so a recipe never runs there.
-      const name = usual === undefined || usual === 'local:folder' ? 'local' : usual;
+      // A recipe never runs in these places, because it installs programs.
+      const isElsewhere = usual !== undefined && !['local:folder', IN_PLACE].includes(usual);
+      const name = isElsewhere ? usual : 'local';
       const provider = listSandboxes(home).find((one) => one.name === name);
       // It names one engine, because the session must stay there when it opens again.
       const chosen = await provider?.choose?.();

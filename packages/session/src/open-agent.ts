@@ -95,7 +95,7 @@ export async function openAgent(
 /** What each agent of the session has in common. */
 function describeOwn(
   options: OpenSessionOptions,
-  { ownFolder, sandbox }: Workplace,
+  { files, ownFolder }: Workplace,
   project: string,
 ): Pick<WriterWork, 'home' | 'mayGoOn' | 'permission' | 'project' | 'providers' | 'repo'> & {
   readonly spending: Spending;
@@ -104,7 +104,7 @@ function describeOwn(
   return {
     home,
     mayGoOn,
-    permission: permission && { ...permission, onlyServices: sandbox !== null },
+    permission: permission && { ...permission, onlyServices: files !== undefined },
     project,
     providers,
     repo: ownFolder,

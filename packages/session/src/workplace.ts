@@ -54,13 +54,17 @@ export interface Workplace extends AsyncDisposable {
   readonly cleanCheck?: RecipeEnvironment['calls']['cleanCheck'] | undefined;
   /** Missing when the agent works in the folder of the developer. */
   readonly files?: AgentFiles;
+  /** What the commands cannot do here, for the agent. Missing where nothing is closed to them. */
+  readonly limits?: string;
+  /** Writes a file through the wall. Missing where no wall stands around the files of the developer. */
+  readonly writeFile?: AgentFiles['write'];
   /** Missing too, because then no file ever waits. */
   readonly settle?: (names: readonly string[], choice: FileChoice) => Promise<void>;
   /** What is different since the session started. Missing where nothing keeps a record of the files. */
   readonly listChanges?: () => Promise<readonly ChangedFile[]>;
   /** Missing when the session works in the project itself, because then it has all files. */
   readonly prepareDelivery?: () => Promise<Delivery>;
-  /** The sandbox provider. Null in the folder of the developer. */
+  /** The sandbox provider, or `in-place`. Null when nothing holds the agent. */
   readonly sandbox: string | null;
   readonly describe: () => Place | Promise<Place>;
   /** Opens a server of the sandbox on this computer. Missing when it is there already. */

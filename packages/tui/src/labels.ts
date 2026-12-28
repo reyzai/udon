@@ -1,3 +1,4 @@
+import { IN_PLACE } from '@udon/events';
 import type { Mode } from '@udon/events';
 
 import type { OpenPort, Place } from './backend.ts';
@@ -70,9 +71,9 @@ export function createSessionLabels({
   ];
 }
 
-/** In a sandbox, the mode does not count. */
+/** In a sandbox with a copy, the mode does not count. */
 function createMode(mode: Mode, sandbox: string | null): readonly Label[] {
-  return sandbox === null
+  return sandbox === null || sandbox === IN_PLACE
     ? [{ command: 'mode', role: mode === 'free' ? 'ink' : 'ok', text: `${mode} mode` }]
     : [];
 }

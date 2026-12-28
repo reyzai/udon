@@ -1,8 +1,18 @@
+import { IN_PLACE } from '@udon/events';
 import type { SandboxProvider } from '@udon/provider-api';
 import { NO_SANDBOX } from '@udon/session';
 import type { Backend, KnownPlace } from '@udon/tui';
 
 import { listSandboxes } from './home.ts';
+
+const HERE_IN_PLACE: KnownPlace = {
+  hasWall: true,
+  id: IN_PLACE,
+  isHere: true,
+  isRemote: false,
+  name: 'Your folder with a wall',
+  state: 'ready',
+};
 
 /** The places where a session can work, for the screen. */
 export function createPlaceBackend(home: string): Pick<Backend, 'connectPlace' | 'listPlaces'> {
@@ -23,6 +33,8 @@ export function createPlaceBackend(home: string): Pick<Backend, 'connectPlace' |
           name: 'Your folder',
           state: 'ready',
         },
+        // Only `--sandbox` opens a session there, and then the list has to show where it is.
+        ...(here === IN_PLACE ? [HERE_IN_PLACE] : []),
         ...(await Promise.all(known.map(async (one) => describe(one, here)))),
       ];
     },

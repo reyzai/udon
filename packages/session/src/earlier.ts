@@ -2,7 +2,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 
 import { SessionManager } from '@earendil-works/pi-coding-agent';
-import { showDropped } from '@udon/events';
+import { IN_PLACE, showDropped } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 import { openRecord } from '@udon/workspace';
 import type { JobRecord, SessionRow } from '@udon/workspace';
@@ -84,10 +84,12 @@ function describe(
   const isOpen = record.isSessionOpen(id);
   const away = record.findAway(id);
   const stop = record.findStop(id);
-  const provider = record.findJob(id)?.provider ?? null;
+  const { folder, provider } = record.findJob(id) ?? { folder: '', provider: null };
+  // The folder of a copy is in one with the name of the session.
+  const isCopyInPlace = provider === IN_PLACE && path.basename(path.dirname(folder)) === id;
   return {
     ...said,
-    isCopy: provider === NO_SANDBOX,
+    isCopy: provider === NO_SANDBOX || isCopyInPlace,
     isOpen,
     isReady: away === 'ready',
     isStopped: stop !== undefined || (away === 'works' && !isOpen),

@@ -1,6 +1,8 @@
 import type { Outcome, UdonEvent } from '@udon/events';
 import type {
   CommandRunner,
+  InPlaceFolder,
+  InPlaceSandbox,
   ModelProvider,
   SandboxProvider,
   SharedMemoryStore,
@@ -22,7 +24,7 @@ export type { RecipeDialog } from './recipe-gate.ts';
 export type { FileChoice } from './workplace.ts';
 
 export interface Move {
-  /** A sandbox provider, or `none`. */
+  /** A sandbox provider, `in-place` or `none`. */
   readonly place: string;
   /** The developer knows what only the old sandbox has, and it can go. */
   readonly dropsWork?: boolean;
@@ -63,8 +65,11 @@ export interface OpenSessionOptions {
   /** Runs the commands of a session that works in the folder of the developer. */
   readonly runner: CommandRunner;
   readonly sandboxes: readonly SandboxProvider[];
+  /** Builds the wall of a session that works `in-place`. Throws when it cannot stand. */
+  readonly openInPlace: (wanted: InPlaceFolder) => Promise<InPlaceSandbox>;
   /**
-   * The sandbox provider for a new session. The session then works in a copy of the project.
+   * The sandbox provider for a new session. The session then works in a copy of the project. With
+   * `in-place`, it works in `repo` itself, behind a wall.
    * Without it, the session works in `repo` itself. An earlier session stays where it was.
    */
   readonly sandbox?: string | undefined;
@@ -89,8 +94,8 @@ export interface OpenSessionOptions {
   /** The agent waits for this before each tool call. False stops the call. */
   readonly mayGoOn?: (() => Promise<boolean>) | undefined;
   /**
-   * Says which steps of the agents run. It counts only without a sandbox, because a sandbox holds
-   * the commands itself. Without it, all of them run.
+   * Says which steps of the agents run. In a sandbox with a copy, it counts only for services,
+   * because the sandbox holds the rest. Without it, all of them run.
    */
   readonly permission?: Permission | undefined;
   /** What the agent can reach outside of the project. Without it, only the project. */

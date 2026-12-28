@@ -8,6 +8,8 @@ export type {
   CommandRequest,
   CommandRunner,
   Forward,
+  InPlaceFolder,
+  InPlaceSandbox,
   NewSandbox,
   Readiness,
   Sandbox,

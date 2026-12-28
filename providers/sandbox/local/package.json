@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sandbox-runtime": "0.0.84",
     "@udon/command-runner": "workspace:*",
     "@udon/provider-api": "workspace:*",
     "zod": "catalog:"
