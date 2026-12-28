@@ -42,11 +42,11 @@ export interface AgentTools extends Pick<OpenedMemories, 'memories'>, Pick<Fleet
 }
 
 /** The tools of the place of a session, and those with which its agent talks to the developer. */
-export function createAgentTools(
+export async function createAgentTools(
   work: WriterWork,
   { abilities, company, decisions, findings, memory = 'auto', fleet }: AgentDesk,
-): AgentTools {
-  const { memories, tools: memoryTools } = openMemories({
+): Promise<AgentTools> {
+  const { memories, tools: memoryTools } = await openMemories({
     ...work,
     company,
     decisions,

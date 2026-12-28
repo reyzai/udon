@@ -50,7 +50,7 @@ export interface MemoriesOptions {
   readonly home: string;
   readonly mode: MemoryMode;
   readonly place: Pick<Workplace, 'hide'>;
-  /** The folder where the developer started, also when the session works in a copy. */
+  /** The folder of the project, also when the session works in a copy or in another work tree. */
   readonly project: string;
 }
 

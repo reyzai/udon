@@ -3,7 +3,8 @@ import path from 'node:path';
 
 import type { MemoryChange, MemoryStore } from '@udon/provider-api';
 
-const NAME = /^[a-z\d][a-z\d-]{0,59}$/u;
+export const MAX_NAME_CHARS = 60;
+const NAME = /^[a-z\d][a-z\d-]*$/u;
 const ENDING = '.md';
 /** A larger file is no memory. */
 const MAX_BYTES = 65_536;
@@ -25,7 +26,7 @@ export class MemoryFolder implements MemoryStore {
     return files
       .filter((file) => file.endsWith(ENDING))
       .map((file) => file.slice(0, -ENDING.length))
-      .filter((name) => NAME.test(name))
+      .filter((name) => isName(name))
       .toSorted();
   }
 
@@ -57,7 +58,7 @@ export class MemoryFolder implements MemoryStore {
   }
 
   #find(name: string): string {
-    if (!NAME.test(name)) {
+    if (!isName(name)) {
       throw new Error('The name of a memory has only small letters, digits and "-".');
     }
     return path.join(this.#top, name + ENDING);
@@ -70,6 +71,10 @@ export class MemoryFolder implements MemoryStore {
       return [];
     }
   }
+}
+
+function isName(name: string): boolean {
+  return name.length <= MAX_NAME_CHARS && NAME.test(name);
 }
 
 async function look(file: string): Promise<Awaited<ReturnType<typeof lstat>> | undefined> {

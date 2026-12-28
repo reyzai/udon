@@ -5,6 +5,7 @@ import type { FakeStep } from '@udon/model-fake';
 
 import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
+import { git } from './shared-files.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -205,4 +206,50 @@ test('reads and keeps nothing without a memory, and the old files stay', async (
   expect(known).not.toContain(FACT);
   expect(text).toContain('remember not found');
   await expect(readProjectMemory(desk)).resolves.toContain(FACT);
+});
+
+/** Makes a second work tree of the project, next to it. */
+async function addWorkTree(desk: Desk): Promise<string> {
+  await git(desk.repo, 'init', '--quiet');
+  await git(desk.repo, 'add', '.');
+  await git(desk.repo, 'commit', '--quiet', '-m', 'first');
+  const tree = path.join(desk.repo, '../tree');
+  await git(desk.repo, 'worktree', 'add', '--quiet', '-b', 'side', tree);
+  return tree;
+}
+
+/** Writes a memory where an Udon before 2026-12-29 kept it: each folder had a place of its own. */
+async function writeOldMemory(desk: Desk, folder: string, fact: string): Promise<void> {
+  const id = new Bun.CryptoHasher('sha256').update(folder).digest('hex').slice(0, 12);
+  const place = `memory/projects/${path.basename(folder)}-${id}/package-manager.md`;
+  await Bun.write(path.join(desk.home, place), `---\nfact: ${fact}\n---\n`);
+}
+
+test('all work trees and folders of a repository have the same memories', async () => {
+  const desk = await createDesk();
+  const tree = await addWorkTree(desk);
+  await Bun.write(path.join(desk.repo, 'docs/note.md'), 'x');
+
+  await desk.run(['run', FACT], [remember()], tree);
+  const places = [desk.repo, tree, path.join(desk.repo, 'docs')];
+  const known = await Promise.all(
+    places.map(async (place) => desk.run(['run', 'hello'], [{ repeat: 'system' }], place)),
+  );
+
+  const facts = known.map(({ text }) => text.includes(`This project:\n- ${NAME}: ${FACT}`));
+  expect(facts).toStrictEqual([true, true, true]);
+  // The first work tree keeps the place that it always had.
+  await expect(readProjectMemory(desk)).resolves.toContain(FACT);
+});
+
+test('the memories of a work tree from before join the others, and none is lost', async () => {
+  const desk = await createDesk();
+  const tree = await addWorkTree(desk);
+  await writeOldMemory(desk, desk.repo, 'Use bun.');
+  await writeOldMemory(desk, tree, 'Use pnpm.');
+
+  await desk.run(['run', 'hello'], [{ text: 'Hello.' }], tree);
+  const { text } = await desk.run(['run', 'hello'], [{ repeat: 'system' }]);
+
+  expect(text).toContain('- package-manager: Use bun.\n- package-manager-2: Use pnpm.');
 });

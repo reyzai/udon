@@ -45,7 +45,7 @@ export async function openAgent(
   const file = await ProjectFile.open(row.repo, { dialog: onRecipe, home, place, record });
   const own = describeOwn(options, place, row.repo);
   const writer = { ...own, place, record, sessionId: row.id };
-  const { tools, ...opened } = createAgentTools(writer, {
+  const { tools, ...opened } = await createAgentTools(writer, {
     abilities,
     company,
     decisions,

@@ -13,6 +13,7 @@ export {
   findCommit,
   findGitFolders,
   findProject,
+  findSharedProject,
   refuseHome,
   startCopy,
 } from './job-folder.ts';

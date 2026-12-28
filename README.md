@@ -165,7 +165,7 @@ CI runs everything for a fork, a changed workflow, a base branch that moved, a t
 - **A list of your agents.** `/agents` shows what works in the background. Stop one, or answer its question, without opening it.
 - **A spending limit** in dollars, or in percent of the week of your subscription. Udon asks before it uses more.
 - **Notifications** when the work ends or needs you.
-- **Memory** in plain Markdown files, on your computer. `/memories` shows and deletes them.
+- **Memory** in plain Markdown files, on your computer. All work trees of a repository share it. `/memories` shows and deletes them.
 - **A memory for the company**, in a private git repository of your team. Nothing goes there without your yes.
 - **Themes**, with the light of the kitchen behind the text.
 - **A screen for other agents.** `udon screen` is an MCP server, so another agent can use Udon as you do.

@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import type { MemoryStore, SharedMemoryStore } from '@udon/provider-api';
 
+import { joinFolders } from './join-folders.ts';
 import { MemoryFolder } from './memory-folder.ts';
 
 const ID_CHARS = 12;
@@ -25,12 +26,30 @@ export function openStores(
   project: string,
   company?: SharedMemoryStore,
 ): MemoryStores {
-  const top = path.join(home, 'memory');
   return {
     company,
-    personal: new MemoryFolder(path.join(top, 'personal')),
-    project: new MemoryFolder(path.join(top, 'projects', nameProject(project))),
+    personal: new MemoryFolder(path.join(home, 'memory', 'personal')),
+    project: openProject(home, project),
   };
+}
+
+/**
+ * Brings the memories of other folders to a project. Until 2026-12-29, each work tree of a
+ * repository had memories of its own.
+ */
+export async function joinMemories(
+  home: string,
+  project: string,
+  others: readonly string[],
+): Promise<void> {
+  const target = openProject(home, project);
+  for (const other of others.filter((one) => one !== project)) {
+    await joinFolders(openProject(home, other), target);
+  }
+}
+
+function openProject(home: string, project: string): MemoryFolder {
+  return new MemoryFolder(path.join(home, 'memory', 'projects', nameProject(project)));
 }
 
 /** A person can find the folder by its name, and two projects with the same name stay apart. */

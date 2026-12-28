@@ -2,6 +2,8 @@ import { defineTool } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 
 import { Memories } from './memories.ts';
+import type { MemoriesOptions } from './memories.ts';
+import { findMemoryProject } from './memory-project.ts';
 
 export type { MemoriesOptions, MemoryMode } from './memories.ts';
 
@@ -22,9 +24,13 @@ export interface OpenedMemories {
   readonly tools: readonly Tool[];
 }
 
-export function openMemories(options: ConstructorParameters<typeof Memories>[0]): OpenedMemories {
-  const memories = new Memories(options);
-  return { memories, tools: options.mode === 'none' ? [] : createMemoryTools(memories) };
+export async function openMemories(options: MemoriesOptions): Promise<OpenedMemories> {
+  const { home, mode, project } = options;
+  if (mode === 'none') {
+    return { memories: new Memories(options), tools: [] };
+  }
+  const memories = new Memories({ ...options, project: await findMemoryProject(home, project) });
+  return { memories, tools: createMemoryTools(memories) };
 }
 
 /** Lets the agent keep something for later sessions, and look up what an earlier one kept. */

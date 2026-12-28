@@ -1,7 +1,8 @@
 import { openStores, readMemory } from '@udon/memory';
 import type { MemoryText } from '@udon/memory';
 import type { MemoryStore, SharedMemory, SharedMemoryStore } from '@udon/provider-api';
-import { findProject } from '@udon/workspace';
+
+import { findMemoryProject } from './memory-project.ts';
 
 /** One thing that Udon remembers. */
 export interface KnownMemory
@@ -19,7 +20,7 @@ export async function listMemories(
   repo: string,
   company?: SharedMemoryStore,
 ): Promise<readonly KnownMemory[]> {
-  const stores = openStores(home, await findProject(repo), company);
+  const stores = openStores(home, await findMemoryProject(home, repo), company);
   const found = await Promise.all([
     listStore(stores.project, 'project'),
     listStore(stores.personal, 'personal'),
@@ -45,7 +46,7 @@ export async function forgetMemory(
     };
   },
 ): Promise<boolean> {
-  const store = openStores(home, await findProject(repo), company)[scope];
+  const store = openStores(home, await findMemoryProject(home, repo), company)[scope];
   if (store === undefined) {
     return false;
   }

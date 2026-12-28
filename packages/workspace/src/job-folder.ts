@@ -23,6 +23,29 @@ export async function findProject(folder: string): Promise<string> {
   return root === '' ? folder : root;
 }
 
+/**
+ * Gives the same folder for all work trees of a repository: the first work tree, or the repository
+ * itself when it has none. Without a second work tree, this is the folder of the project.
+ */
+export async function findSharedProject(folder: string): Promise<string> {
+  const [own, common = own] = await askGitFolders(folder);
+  if (own === undefined || common === undefined || own === common) {
+    return findProject(folder);
+  }
+  return path.basename(common) === '.git' ? path.dirname(common) : common;
+}
+
+/** The Git folder of this work tree, and the one that all of them share. Empty without a repository. */
+async function askGitFolders(folder: string): Promise<readonly string[]> {
+  const found = await readLine(
+    openOwnGit(folder)(['rev-parse', '--git-dir', '--git-common-dir'], {
+      answers: [0, NO_REPOSITORY],
+    }),
+  );
+  const names = found === '' ? [] : found.split('\n');
+  return Promise.all(names.map(async (name) => realpath(path.resolve(folder, name))));
+}
+
 /** A home folder is no project. The sandbox would get all of it, and also the files of Udon. */
 export async function refuseHome(project: string, home: string): Promise<void> {
   // A link can lead to either of them.
