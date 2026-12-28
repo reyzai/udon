@@ -132,10 +132,12 @@ test('changes one decision in a copy, and tells the agent with the next message'
   const text = await desk.file('import.toml').text();
   await screen.press(ESCAPE);
   await screen.press(`go on${ENTER}`);
-  const heard = await screen.waitFor('The developer took another way');
+  // The message grows on the screen, and the names of the files end it.
+  const heard = await screen.waitFor('seen.toml');
 
   expect(changed).toContain('+1 skip = false');
   expect(text).toBe('skip = false\u001B[2J\n');
+  expect(heard).toContain('The developer took another way');
   expect(heard).toMatch(/Changed files: import.toml,\s+seen.toml/u);
 });
 

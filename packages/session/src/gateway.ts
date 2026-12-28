@@ -26,6 +26,8 @@ const {
 /** Pi names this tool to the model where it lists the services. */
 const NAME = 'tool_search';
 const MAX_FOUND = 6;
+/** A program of the developer starts outside of the project, so it hears here where the project is. */
+const PROJECT_DIR = 'UDON_PROJECT_DIR';
 const HELP =
   'Reaches the services that the developer connected, for example an issue tracker or a wiki. Their tools are not in your list, because they would fill it. First give "find" with what you want to do: it gives the tools that fit, with their arguments. Then give "call" with the name of one, and "args". Call a tool that you know already without a search.';
 
@@ -130,10 +132,12 @@ export class Gateway {
       ...this.#team.map((service) => ({ folder, service })),
       ...this.#own.map((service) => ({ folder: home, service })),
     ];
+    // Pi fills in what stands behind a "$".
+    const project = { [PROJECT_DIR]: folder.replaceAll('$', '$$$$') };
     return new Map(
       all.map(({ folder: start, service }) => [
         mcpNamespace(service.name),
-        { name: service.name, server: toServer(service, start) },
+        { name: service.name, server: toServer(service, start, project) },
       ]),
     );
   }
@@ -225,7 +229,11 @@ function toFindable({ description, name, namespace, parameters }: ToolInfo): Dis
   return namespace === undefined ? tool : { ...tool, namespace: namespace.name };
 }
 
-function toServer({ place }: Service, folder: string): McpServerConfig {
+function toServer(
+  { place }: Service,
+  folder: string,
+  project: Readonly<Record<string, string>>,
+): McpServerConfig {
   if ('url' in place) {
     const { headers, url } = { headers: undefined, ...place };
     return { exposure: 'deferred', url, ...(headers !== undefined && { headers }) };
@@ -234,8 +242,8 @@ function toServer({ place }: Service, folder: string): McpServerConfig {
   return {
     command,
     cwd: folder,
+    env: { ...env, ...project },
     exposure: 'deferred',
     ...(args !== undefined && { args }),
-    ...(env !== undefined && { env }),
   };
 }

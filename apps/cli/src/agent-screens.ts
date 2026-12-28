@@ -104,29 +104,12 @@ export class AgentScreens implements AsyncDisposable {
   }
 
   public async read(id: number): Promise<Picture> {
-    const screen = await this.#find(id);
-    return screen.read();
+    return this.#use(id, async (screen) => screen.read());
   }
 
   /** Does one step after the other, and gives what the screen shows then. */
   public async act(id: number, steps: readonly AgentStep[]): Promise<Picture> {
-    const screen = await this.#find(id);
-    for (const step of steps) {
-      if ('waitUntilDone' in step) {
-        // A question needs an answer first, so the agent must see it.
-        await waitUntil(screen, step.seconds, ({ state }) => state !== 'works');
-        // The picture shows the end a moment later.
-        await Bun.sleep(DRAW_MS);
-      } else if ('waitFor' in step) {
-        await waitUntil(screen, step.seconds, ({ text }) => text.includes(step.waitFor));
-      } else if ('waitUntilGone' in step) {
-        await waitUntil(screen, step.seconds, ({ text }) => !text.includes(step.waitUntilGone));
-      } else {
-        await screen.act(step);
-        await Bun.sleep(DRAW_MS);
-      }
-    }
-    return screen.read();
+    return this.#use(id, async (screen) => doSteps(screen, steps));
   }
 
   /** Ends an own screen. A screen of the developer goes on. */
@@ -141,6 +124,16 @@ export class AgentScreens implements AsyncDisposable {
     await Promise.all([...this.#used.keys()].map(async (id) => this.close(id)));
   }
 
+  /** The developer can end the sharing while the agent uses the screen. */
+  async #use(id: number, act: (screen: Used['screen']) => Promise<Picture>): Promise<Picture> {
+    const screen = await this.#find(id);
+    try {
+      return await act(screen);
+    } catch (error) {
+      throw screen.isClosed() ? createClosedError(id) : error;
+    }
+  }
+
   async #find(id: number): Promise<Used['screen']> {
     const used = this.#used.get(id);
     if (used !== undefined && !used.screen.isClosed()) {
@@ -149,11 +142,34 @@ export class AgentScreens implements AsyncDisposable {
     await this.close(id);
     const screen = await connectScreen(findHome(), id, this.#readName());
     if (screen === undefined) {
-      throw new Error(`No screen ${id} is open to you. The developer shares one with /share.`);
+      throw createClosedError(id);
     }
     this.#used.set(id, { screen });
     return screen;
   }
+}
+
+function createClosedError(id: number): Error {
+  return new Error(`No screen ${id} is open to you. The developer shares one with /share.`);
+}
+
+async function doSteps(screen: Used['screen'], steps: readonly AgentStep[]): Promise<Picture> {
+  for (const step of steps) {
+    if ('waitUntilDone' in step) {
+      // A question needs an answer first, so the agent must see it.
+      await waitUntil(screen, step.seconds, ({ state }) => state !== 'works');
+      // The picture shows the end a moment later.
+      await Bun.sleep(DRAW_MS);
+    } else if ('waitFor' in step) {
+      await waitUntil(screen, step.seconds, ({ text }) => text.includes(step.waitFor));
+    } else if ('waitUntilGone' in step) {
+      await waitUntil(screen, step.seconds, ({ text }) => !text.includes(step.waitUntilGone));
+    } else {
+      await screen.act(step);
+      await Bun.sleep(DRAW_MS);
+    }
+  }
+  return screen.read();
 }
 
 async function waitUntil(
