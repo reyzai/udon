@@ -6,6 +6,8 @@ import type { SandboxManager } from '@anthropic-ai/sandbox-runtime';
 import { quote } from '@udon/command-runner';
 import type { CommandRequest, InPlaceFolder, InPlaceSandbox } from '@udon/provider-api';
 
+import { openNetwork } from './in-place-network.ts';
+import type { InPlaceNetwork } from './in-place-network.ts';
 import { localRunner } from './runner.ts';
 
 interface Wall {
@@ -29,8 +31,8 @@ const NEW_REPOSITORIES = process.platform === 'darwin' ? ['**/.[gG][iI][tT]'] : 
  * process has one such sandbox at a time. Throws when the wall does not stand.
  */
 export async function openInPlaceSandbox(
-  { folder, readOnly }: InPlaceFolder,
-  allowedHosts: readonly string[],
+  { deniedHosts, folder, readOnly }: InPlaceFolder,
+  network: InPlaceNetwork,
 ): Promise<InPlaceSandbox> {
   // It loads a proxy and its certificates, and most sessions need neither.
   const { getDefaultWritePaths, SandboxManager: manager } =
@@ -42,18 +44,22 @@ export async function openInPlaceSandbox(
   // Programs outside of the wall trust what is in the folder that all of them share.
   const temporary = await realpath(await mkdtemp(path.join(tmpdir(), 'udon-wall-')));
   const wall = { folder, manager, temporary };
+  const { ask, rules } = openNetwork(network, deniedHosts);
   await orNoWall(async () => {
-    await manager.initialize({
-      filesystem: {
-        allowWrite: [folder, temporary].map((name) => toLiteral(name)),
-        denyRead: [],
-        denyWrite: [
-          ...[...readOnly, ...shared].map((name) => toLiteral(name)),
-          ...NEW_REPOSITORIES.map((pattern) => path.join(folder, pattern)),
-        ],
+    await manager.initialize(
+      {
+        filesystem: {
+          allowWrite: [folder, temporary].map((name) => toLiteral(name)),
+          denyRead: [],
+          denyWrite: [
+            ...[...readOnly, ...shared].map((name) => toLiteral(name)),
+            ...NEW_REPOSITORIES.map((pattern) => path.join(folder, pattern)),
+          ],
+        },
+        network: rules,
       },
-      network: { allowedDomains: [...allowedHosts], deniedDomains: [] },
-    });
+      ask,
+    );
     await tryWall(wall);
   });
   // A process of the agent can still run and make a link, so the deletion has the same limits.
@@ -63,6 +69,7 @@ export async function openInPlaceSandbox(
   const cleanup = undo.move();
   return {
     findRunning: localRunner.findRunning,
+    hasInternet: network.hasInternet,
     run: async (request) => run(wall, request),
     stop: localRunner.stop,
     writeFile: async (file, content) => write(wall, file, content),

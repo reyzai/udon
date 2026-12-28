@@ -61,7 +61,10 @@ test('udon resume --mode counts for the work that goes on', async () => {
 test.each([
   [['run', '--mode', 'safe', 'paint'], 'Allowed choices are free, auto, manual'],
   // The screen has a mode of its own, and it keeps it for the next session.
-  [['run', '--mode', 'auto'], '--mode needs a message'],
+  [['run', '--mode', 'auto'], 'need a message'],
+  [['run', '--no-services'], 'need a message'],
+  [['run', '--sandbox', 'in-place', '--allow-internet'], 'need a message'],
+  [['run', '--sandbox', 'in-place', '--deny-host', 'git.invalid'], 'need a message'],
 ])('%p does not start', async (args, reason) => {
   const desk = await createDesk();
 

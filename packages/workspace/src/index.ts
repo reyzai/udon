@@ -11,8 +11,8 @@ export type {
 export {
   copyProject,
   findCommit,
-  findGitFolders,
   findProject,
+  findRepositories,
   findSharedProject,
   refuseHome,
   startCopy,

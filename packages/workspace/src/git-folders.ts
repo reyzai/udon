@@ -3,6 +3,7 @@ import { readdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 import { openOwnGit } from './record-of-files.ts';
+import { listRemoteHosts } from './remote-hosts.ts';
 import { splitFields } from './trees.ts';
 
 /** A project with 164,000 folders takes about 2 seconds. */
@@ -15,12 +16,19 @@ const GIT = '.git';
 const SUBMODULE_MODE = '160000 ';
 const POINTER = /^gitdir: (?<target>.+)$/mu;
 
+/** What nobody may change while an agent works in a project, and where nobody may send it. */
+export interface Repositories {
+  /** The folders with the commits and the settings. */
+  readonly gitFolders: readonly string[];
+  readonly remoteHosts: readonly string[];
+}
+
 /**
- * Gives every folder with the commits and the settings of a repository: of the project, and of each
- * one inside of it. The place of a submodule without files counts too, although nothing is there.
- * Rejects when it cannot look into each folder in time, because one that it misses has no guard.
+ * Looks at the repository of the project, and at each one inside of it. The place of a submodule
+ * without files counts too, although nothing is there. Rejects when it cannot look into each folder
+ * in time, because one that it misses has no guard.
  */
-export async function findGitFolders(project: string): Promise<readonly string[]> {
+export async function findRepositories(project: string): Promise<Repositories> {
   const places = await searchPlaces(project).catch((error: unknown) => {
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(
@@ -28,17 +36,25 @@ export async function findGitFolders(project: string): Promise<readonly string[]
       { cause: error },
     );
   });
-  const found = new Set([path.join(project, GIT)]);
+  const found: Repositories[] = [{ gitFolders: [path.join(project, GIT)], remoteHosts: [] }];
   for (let at = 0; at < places.length; at += REPOSITORIES_AT_ONCE) {
     const some = places.slice(at, at + REPOSITORIES_AT_ONCE);
-    const folders = await Promise.all(
-      some.flatMap((place) => [followPlace(place), listSubmodules(path.dirname(place))]),
-    );
-    for (const folder of folders.flat()) {
-      found.add(folder);
-    }
+    found.push(...(await Promise.all(some.map(async (place) => readRepository(place)))));
   }
-  return [...found];
+  return {
+    gitFolders: [...new Set(found.flatMap(({ gitFolders }) => gitFolders))],
+    remoteHosts: [...new Set(found.flatMap(({ remoteHosts }) => remoteHosts))],
+  };
+}
+
+async function readRepository(place: string): Promise<Repositories> {
+  const folder = path.dirname(place);
+  const [own, submodules, remoteHosts] = await Promise.all([
+    followPlace(place),
+    listSubmodules(folder),
+    listRemoteHosts(folder),
+  ]);
+  return { gitFolders: [...own, ...submodules], remoteHosts };
 }
 
 /** Gives each `.git` in the project, a file or a folder. No folder is left out, also no package. */

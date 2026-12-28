@@ -9,7 +9,7 @@ import type { Git } from './git.ts';
 import { Privacy } from './privacy.ts';
 import { openFileRecord, openOwnGit } from './record-of-files.ts';
 
-export { findGitFolders } from './git-folders.ts';
+export { findRepositories } from './git-folders.ts';
 export { findCommit } from './work-commit.ts';
 export type { WorkCommit } from './work-commit.ts';
 

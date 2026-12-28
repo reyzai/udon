@@ -80,9 +80,15 @@ The agent changes your files, but nothing outside of the project, apart from a t
 allowed-hosts: [registry.npmjs.org]
 ```
 
+These count for one run, so give them each time:
+
+- `--allow-internet` lets commands reach every public host by its name. This computer and its network stay closed. A package manager must keep its cache in the temporary folder, and the agent knows that.
+- `--deny-host example.com` keeps a host and its subdomains closed, also with `--allow-internet`. Give it again for one more.
+- `--no-services` starts no MCP service. It works with every sandbox.
+
 An app that starts Udon can send the message through the standard input, because every program on the computer can read an argument: `udon run --json - < message.txt`.
 
-The host of a Git remote opens the way for a push too. The wall uses Seatbelt on macOS. Linux needs `bubblewrap`, `socat` and `ripgrep`. When the wall cannot stand, no agent starts.
+The hosts of the Git remotes stay closed, whatever you allow, so no push gets out. The wall uses Seatbelt on macOS. Linux needs `bubblewrap`, `socat` and `ripgrep`. When the wall cannot stand, no agent starts.
 
 Without a sandbox, and with `in-place`, choose how much the agent may do:
 

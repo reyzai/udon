@@ -65,6 +65,11 @@ export interface OpenSessionOptions {
   /** Runs the commands of a session that works in the folder of the developer. */
   readonly runner: CommandRunner;
   readonly sandboxes: readonly SandboxProvider[];
+  /**
+   * The caller set limits that only the wall of `in-place` can hold. A session in another place then
+   * does not open.
+   */
+  readonly needsWall?: boolean | undefined;
   /** Builds the wall of a session that works `in-place`. Throws when it cannot stand. */
   readonly openInPlace: (wanted: InPlaceFolder) => Promise<InPlaceSandbox>;
   /**
@@ -100,6 +105,8 @@ export interface OpenSessionOptions {
   readonly permission?: Permission | undefined;
   /** What the agent can reach outside of the project. Without it, only the project. */
   readonly abilities?: Abilities | undefined;
+  /** `none` starts no MCP service, not of the developer and not of the project. */
+  readonly services?: 'none' | undefined;
   /** The memory that a team shares. Missing when the developer named none. */
   readonly company?: SharedMemoryStore | undefined;
   /**

@@ -16,6 +16,6 @@ export { listLooks, writeOwnCares, writeTeamCares } from './write-cares.ts';
 export type { Care } from './write-cares.ts';
 export { addToFleet, AUTO } from './fleet-rules.ts';
 export type { NewFleetRules } from './write-fleet-rules.ts';
-export { listServices, writeServices } from './personal.ts';
+export { listServices, readHost, writeServices } from './personal.ts';
 export type { Config, Service, ServicePlace } from './personal.ts';
 export { JOBS_FILE } from './jobs.ts';

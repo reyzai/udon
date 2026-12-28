@@ -25,6 +25,7 @@ const MAX_MINUTES = 30_000;
 
 /** Never a star alone, because that would open the whole network. */
 const HOST = /^(?:\*\.)?[\w-]+(?:\.[\w-]+)+(?::\d+)?$/u;
+const HOST_HELP = 'Name a host, for example "registry.npmjs.org" or "*.npmjs.org".';
 
 /** `claude: [default, work]`. The first account that is free does the work. */
 const accounts = z.record(
@@ -43,11 +44,7 @@ const config = z.strictObject({
    * The hosts that a session `in-place` reaches, for example `registry.npmjs.org`. The host of a Git
    * remote opens the way for a push too. Only this file can name them, never the one of a project.
    */
-  'allowed-hosts': z
-    .array(
-      z.string().regex(HOST, 'Name a host, for example "registry.npmjs.org" or "*.npmjs.org".'),
-    )
-    .default([]),
+  'allowed-hosts': z.array(z.string().regex(HOST, HOST_HELP)).default([]),
   /** The sessions that work without a screen. */
   background: z
     .strictObject({
@@ -119,6 +116,14 @@ export type Config = Readonly<z.infer<typeof config>>;
 /** The personal config in the folder of Udon. */
 export function findPersonalFile(home: string): string {
   return path.join(home, FILE);
+}
+
+/** Gives a host that somebody named, in the form of `allowed-hosts`. Throws for another form. */
+export function readHost(text: string): string {
+  if (!HOST.test(text)) {
+    throw new Error(HOST_HELP);
+  }
+  return text;
 }
 
 /** Reads the personal config from the folder of Udon. Without the file, each value is the usual one. */

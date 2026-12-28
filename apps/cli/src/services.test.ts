@@ -1,9 +1,10 @@
 import { describe, expect, it, setDefaultTimeout, test } from 'bun:test';
+import { exists } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { FakeStep } from '@udon/model-fake';
 
-import { createDesk } from './desk.fixture.ts';
+import { createDesk, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 
 setDefaultTimeout(60_000);
@@ -63,6 +64,25 @@ test('the agent finds a tool of a service, and uses it', async () => {
   expect(text).toContain(CREATE);
   expect(text).toContain('"title"');
   await expect(desk.file('tasks').text()).resolves.toBe('buy noodles\n');
+});
+
+test('--no-services starts no service, and the agent gets no tool for them', async () => {
+  const desk = await createDesk();
+  const mark = path.join(desk.repo, 'started');
+  const place = { args: ['-c', `touch '${mark}'; cat`], command: '/bin/sh' };
+  const services = `services:\n  own: ${JSON.stringify(place)}\n`;
+  await Bun.write(path.join(desk.home, 'config.yaml'), services);
+
+  const { text } = await desk.run(
+    ['run', '--no-services', 'go'],
+    [ask({ find: 'a task' }), RESULTS],
+  );
+  const withoutOption = await exists(mark);
+  await desk.run(['run', 'go'], [{ text: 'Ready.' }]);
+
+  expect(text).toContain('Tool tool_search not found');
+  expect(withoutOption).toBeFalse();
+  await expect(waitForFile(Bun.file(mark))).resolves.toBeUndefined();
 });
 
 test('a service of the developer starts outside of the project, where no agent can change files', async () => {

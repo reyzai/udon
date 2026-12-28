@@ -35,6 +35,8 @@ export interface InPlaceFolder {
   readonly folder: string;
   /** Files and folders that nobody can change, also when they are in `folder`. */
   readonly readOnly: readonly string[];
+  /** Commands never reach these hosts, whatever is open. */
+  readonly deniedHosts: readonly string[];
 }
 
 /**
@@ -42,6 +44,8 @@ export interface InPlaceFolder {
  * Its commands reach no host that the developer did not allow.
  */
 export interface InPlaceSandbox extends AsyncDisposable, CommandRunner {
+  /** Commands reach every public host that nobody denied. */
+  readonly hasInternet: boolean;
   /** Writes a file with the limits of a command, and creates the folders above it. */
   readonly writeFile: (file: string, content: Uint8Array) => Promise<void>;
 }

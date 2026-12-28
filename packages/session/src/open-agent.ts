@@ -38,7 +38,7 @@ export async function openAgent(
   options: OpenSessionOptions,
   { found, onEvent, place, record }: AgentParts,
 ): Promise<OpenedAgent> {
-  const { abilities, company, home, memory, onRecipe, providers } = options;
+  const { abilities, company, home, memory, onRecipe, providers, services } = options;
   const { conversation, model, row } = found;
   const decisions = new Decisions({ onEvent, record, row });
   const findings = new Findings();
@@ -56,6 +56,7 @@ export async function openAgent(
       mode: options.startFleet ?? 'auto',
     },
     memory,
+    services,
   });
   const { pi, route } = await openPi({
     ...own,

@@ -1,5 +1,5 @@
 import { IN_PLACE } from '@udon/events';
-import { findGitFolders, refuseHome } from '@udon/workspace';
+import { findRepositories, refuseHome } from '@udon/workspace';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
 import { findState, NO_SANDBOX } from './job-places.ts';
@@ -8,8 +8,11 @@ import type { OpenSessionOptions } from './options.ts';
 import { openOwnFolder } from './own-folder.ts';
 import type { Workplace } from './workplace.ts';
 
-const LIMITS =
-  'A wall holds each command: it writes only in the project and in $TMPDIR, .git is read-only, it starts no new repository in the project, and it reaches only hosts that the developer allowed. So do not commit, push or install packages, and look for no way around it. Say in your answer what the developer has to do themselves.';
+const HOSTS = {
+  few: 'reaches only hosts that the developer allowed. So do not commit, push or install packages',
+  internet:
+    'reaches public hosts by name, but not the hosts of the Git remotes. To install a package, keep the cache of its manager in $TMPDIR, for example with BUN_INSTALL_CACHE_DIR, npm_config_cache or PIP_CACHE_DIR. Do not commit or push',
+} as const;
 
 type OwnPlaceOptions = Pick<OpenSessionOptions, 'home' | 'openInPlace' | 'runner'>;
 
@@ -41,14 +44,19 @@ export async function openOwnPlace(
   }
   await refuseHome(project, home);
   // The session can start further down in the project, and its agent works in all of it.
-  const wall = await openInPlace({ folder: wanted, readOnly: await findGitFolders(wanted) });
+  const { gitFolders, remoteHosts } = await findRepositories(wanted);
+  const wall = await openInPlace({
+    deniedHosts: remoteHosts,
+    folder: wanted,
+    readOnly: gitFolders,
+  });
   return {
     ...openOwnFolder({ ...own, runner: wall }),
     describe: () => ({ folder: own.folder, hasWall: true }),
     keep: () => {
       record.saveJob(row.id, { folder: wanted, provider: name, sandbox: '' });
     },
-    limits: LIMITS,
+    limits: `A wall holds each command: it writes only in the project and in $TMPDIR, .git is read-only, it starts no new repository in the project, and it ${HOSTS[wall.hasInternet ? 'internet' : 'few']}, and look for no way around it. Say in your answer what the developer has to do themselves.`,
     sandbox: IN_PLACE,
     writeFile: wall.writeFile,
     [Symbol.asyncDispose]: async () => wall[Symbol.asyncDispose](),

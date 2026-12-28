@@ -5,6 +5,16 @@ import type { Engine } from './engines.ts';
 import { startContainer } from './start.ts';
 import type { NewContainer } from './start.ts';
 
+/** Addresses that only a network of somebody reaches, and never the internet. */
+export const PRIVATE_NETWORKS = [
+  '10.0.0.0/8',
+  '100.64.0.0/10',
+  '169.254.0.0/16',
+  '172.16.0.0/12',
+  '192.168.0.0/16',
+  '198.18.0.0/15',
+] as const;
+
 /**
  * Refuses each private address and each address of this computer. The internet stays open, and so
  * does port 53 of the name server. The arguments are `first` or `again`, and the addresses of this
@@ -17,7 +27,7 @@ import type { NewContainer } from './start.ts';
  */
 const CLOSE = `
 import ipaddress, os, socket, struct, sys
-PRIVATE = ["10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "198.18.0.0/15"]
+PRIVATE = ${JSON.stringify(PRIVATE_NETWORKS)}
 SERVERS = "/tmp/servers"
 TABLE, CHAIN = b"udon\\0", b"output\\0"
 IPV4, IPV6, NFTABLES = 2, 10, 10

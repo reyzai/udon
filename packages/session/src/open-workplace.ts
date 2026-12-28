@@ -4,7 +4,7 @@ import { findProject, refuseHome } from '@udon/workspace';
 import type { Holds, JobPlace, JobRecord, SessionRow } from '@udon/workspace';
 
 import { findProvider } from './find-provider.ts';
-import { findState, isOnThisComputer, NO_SANDBOX } from './job-places.ts';
+import { checkWall, findState, isOnThisComputer, NO_SANDBOX } from './job-places.ts';
 import { noteRecipe, tellLostRecipe } from './known-recipe.ts';
 import { checkOldPlace, describeMove, dropOldPlace, orRest } from './move.ts';
 import type { OpenSessionOptions } from './options.ts';
@@ -92,6 +92,7 @@ async function openPlace(
   needs: WorkplaceNeeds,
   place: Wanted,
 ): Promise<Workplace> {
+  checkWall(options.needsWall, place.name);
   return isOnThisComputer(place.name)
     ? openOwnPlace(options, needs, place)
     : openSandbox(options, needs, place);
