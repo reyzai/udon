@@ -21,10 +21,11 @@ const WRITE = 'mkdir -p "$(dirname "$UDON_FILE")" && cat > "$UDON_FILE"';
 
 const CLEAN = 'rm -rf "$TMPDIR"';
 /**
- * No repository starts in the project, because its settings can name a program that runs when the
- * developer looks there with git.
+ * No repository starts anywhere, because its settings can name a program that runs when an editor
+ * or the developer looks there with git. The temporary folder counts too: a folder with a
+ * repository moves into the project under its own name, and no rule about `.git` sees that.
  */
-const NEW_REPOSITORIES = '**/.[gG][iI][tT]';
+const NEW_REPOSITORIES = '/**/.[gG][iI][tT]';
 
 /**
  * Lets Seatbelt of macOS hold every command. A process has one such sandbox at a time. Throws when
@@ -56,10 +57,7 @@ export async function openInPlaceSandbox(
         filesystem: {
           allowWrite: [folder, temporary].map((name) => toLiteral(name)),
           denyRead: [],
-          denyWrite: [
-            ...[...readOnly, ...shared].map((name) => toLiteral(name)),
-            path.join(folder, NEW_REPOSITORIES),
-          ],
+          denyWrite: [...[...readOnly, ...shared].map((name) => toLiteral(name)), NEW_REPOSITORIES],
         },
         network: rules,
       },

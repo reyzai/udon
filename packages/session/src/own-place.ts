@@ -56,7 +56,7 @@ export async function openOwnPlace(
     keep: () => {
       record.saveJob(row.id, { folder: wanted, provider: name, sandbox: '' });
     },
-    limits: `A wall holds each command: it writes only in the project and in $TMPDIR, .git is read-only, it starts no new repository in the project, and it ${HOSTS[wall.hasInternet ? 'internet' : 'few']}, and look for no way around it. Say in your answer what the developer has to do themselves.`,
+    limits: `A wall holds each command: it writes only in the project and in $TMPDIR, .git is read-only, it makes no repository anywhere, also none for a test, and it ${HOSTS[wall.hasInternet ? 'internet' : 'few']}, and look for no way around it. Say in your answer what the developer has to do themselves.`,
     sandbox: IN_PLACE,
     wall,
     writeFile: wall.writeFile,

@@ -83,7 +83,7 @@ An app can start Udon where nobody looks. `in-place` then puts a wall around you
 udon run --sandbox in-place "make the button blue"
 ```
 
-The agent changes your files, but nothing outside of the project, apart from a temporary folder of its own. It cannot commit or push, because each `.git` is read-only and the network is closed. Name the hosts that it may reach in `~/.config/udon/config.yaml`:
+The agent changes your files, but nothing outside of the project, apart from a temporary folder of its own. It cannot commit or push, because each `.git` is read-only and the network is closed. It also makes no repository, so a test that needs one of its own fails there. Name the hosts that it may reach in `~/.config/udon/config.yaml`:
 
 ```yaml
 allowed-hosts: [registry.npmjs.org]

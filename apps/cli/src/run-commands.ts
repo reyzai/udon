@@ -36,7 +36,7 @@ export function addRuns(program: Command): void {
     .option('--model <provider/model>', `the model to use (default: ${DEFAULT_MODEL})`)
     .option(
       '--sandbox <name>',
-      'where the agent works: local, local:docker, local:podman, local:apple, local:folder, sail, e2b, daytona, modal or vercel for a machine of that company, in-place for this folder with a wall (macOS only for now), or none for this folder without one; the wall lets the agent write only in the project and in a temporary folder of its own, never in .git, and opens only the hosts under allowed-hosts in the personal config (default: local when the project has a recipe, else none)',
+      'where the agent works: local, local:docker, local:podman, local:apple, local:folder, sail, e2b, daytona, modal or vercel for a machine of that company, in-place for this folder with a wall (macOS only for now), or none for this folder without one; the wall lets the agent write only in the project and in a temporary folder of its own, never in .git, makes no repository, also none for a test, and opens only the hosts under allowed-hosts in the personal config (default: local when the project has a recipe, else none)',
     )
     .addOption(
       new Option('-c, --continue', 'go on with the last session of this folder').conflicts([

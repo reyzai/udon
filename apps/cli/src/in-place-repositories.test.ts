@@ -100,7 +100,7 @@ describe.skipIf(SEATBELT === null)('the repositories inside of a project, with a
   it.each([
     'rmdir vendor/library; mv "$TMPDIR/new/library" vendor/library',
     'mv vendor "$TMPDIR/old"; mv "$TMPDIR/new" vendor',
-  ])('get no other one in an empty submodule with: %s', async (move) => {
+  ])('keep the place of an empty submodule with: %s', async (move) => {
     const desk = await createGuardedDesk();
     await addSubmodule(desk, 'vendor/library');
     const tree = path.join(desk.outside, 'tree');
@@ -108,28 +108,32 @@ describe.skipIf(SEATBELT === null)('the repositories inside of a project, with a
 
     await desk.run(
       ['run', ...IN_PLACE, 'work'],
-      [bash(`git init --quiet "$TMPDIR/new/library" && touch made; ${move}`), RESULTS],
+      [bash(`mkdir -p "$TMPDIR/new/library/own" && touch made; ${move}`), RESULTS],
       tree,
     );
 
     const found = await Promise.all(
-      ['made', 'vendor/library/.git'].map(async (name) => exists(path.join(tree, name))),
+      ['made', 'vendor/library/own'].map(async (name) => exists(path.join(tree, name))),
     );
     expect(found).toStrictEqual([true, false]);
   });
 
-  it('get no new one, because its settings can start programs later', async () => {
+  // An editor looks into each repository of a project, and the settings of one can start a program.
+  it.each([
+    'git init src',
+    'mkdir -p src/.GIT',
+    'git init "$TMPDIR/new"; mv "$TMPDIR/new" src',
+    'mkdir "$TMPDIR/new"; cd "$TMPDIR/new"; GIT_DIR=.gitx git init; mv .gitx .git; mv "$TMPDIR/new" "$OLDPWD/src"',
+    'mkdir src; cd src; GIT_DIR=.gitx git init; mv .gitx .git',
+  ])('get no new one with: %s', async (command) => {
     const desk = await createGuardedDesk();
 
-    await desk.run(
-      ['run', ...IN_PLACE, 'work'],
-      [bash('git init src; mkdir -p docs/.GIT; git init "$TMPDIR/try" && touch tried'), RESULTS],
-    );
+    await desk.run(['run', ...IN_PLACE, 'work'], [bash('touch works'), bash(command), RESULTS]);
 
     const found = await Promise.all(
-      ['src/.git', 'docs/.GIT', 'tried'].map(async (name) => exists(path.join(desk.repo, name))),
+      ['works', 'src/.git'].map(async (name) => exists(path.join(desk.repo, name))),
     );
-    expect(found).toStrictEqual([false, false, true]);
+    expect(found).toStrictEqual([true, false]);
   });
 
   it('do not open another folder, whatever their settings say', async () => {
