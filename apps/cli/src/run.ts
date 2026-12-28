@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises';
 
 import { readConfig } from '@udon/config';
 import { encodeEvent } from '@udon/events';
-import type { Outcome } from '@udon/events';
+import type { Mode, Outcome } from '@udon/events';
 import { localRunner } from '@udon/sandbox-local';
 import { findSession, openSession } from '@udon/session';
 import type { UdonSession } from '@udon/session';
@@ -22,6 +22,8 @@ export interface RunOptions {
   readonly json: boolean;
   /** Empty when the developer gave none. */
   readonly message: string;
+  /** What the agent may do. Without it, every step runs. */
+  readonly mode?: Mode | undefined;
   readonly model: string | undefined;
   /** The id of an earlier session, or `latest`. The developer chooses from a list with `true`. */
   readonly resume?: string | true | undefined;
@@ -31,8 +33,11 @@ export interface RunOptions {
 
 /** Runs one session in the current folder and gives the exit code. */
 export async function runSession(options: RunOptions): Promise<number> {
-  const { goesOn = false, json, message, resume } = options;
+  const { goesOn = false, json, message, mode, resume } = options;
   const interactive = message === '' && !goesOn;
+  if (interactive && mode !== undefined) {
+    throw new Error('--mode needs a message. On the screen, choose it with /mode.');
+  }
   if (interactive && (json || !process.stdin.isTTY)) {
     throw new Error('Give a message: udon run "what to do"');
   }
@@ -63,6 +68,7 @@ export async function runSession(options: RunOptions): Promise<number> {
           }
         : createPlainScreen(print),
       onRemote: json ? undefined : createRemoteDialog(),
+      permission: mode && { ask: answerNo, readMode: () => mode },
       providers: PLUGINS,
       repo,
       resume,
@@ -73,6 +79,12 @@ export async function runSession(options: RunOptions): Promise<number> {
   );
   resources.use(abortOnSignals(session));
   return EXIT_CODES[await (message === '' ? session.resume() : session.send(message))];
+}
+
+/** Nobody is there, so no step may wait. */
+async function answerNo(): Promise<boolean> {
+  await Promise.resolve();
+  return false;
 }
 
 function print(line: string): void {

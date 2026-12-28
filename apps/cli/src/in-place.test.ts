@@ -164,6 +164,18 @@ describe.skipIf(!hasPrograms)('a session in place, with a wall', () => {
     expect(text).not.toContain('shut door');
   });
 
+  it('lets the mode count for every step, because the files are those of the developer', async () => {
+    const desk = await createGuardedDesk();
+
+    const { text } = await desk.run(
+      ['run', ...IN_PLACE, '--mode', 'manual', 'work'],
+      [bash('rm README.md'), RESULTS],
+    );
+
+    expect(text).toContain('nobody was there to answer');
+    await expect(desk.file('README.md').exists()).resolves.toBeTrue();
+  });
+
   it('shows the wall on the screen, and the mode that counts there', async () => {
     const desk = await createGuardedDesk();
     await using screen = await desk.open([bash('echo x > .git/new'), RESULTS], IN_PLACE);

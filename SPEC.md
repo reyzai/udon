@@ -1030,6 +1030,7 @@ The user asked for an auto and a manual mode on 2026-12-26, with an existing plu
 | `manual` | what the developer says yes to: each command, each change of a file by a tool, and each step in a browser or another program that does more than look |
 
 - `/mode` shows them, Shift+Tab goes to the next one, and the status line shows the mode. The change counts at once, also while the agent works. New sessions keep it.
+- `udon run --mode <name>` and `udon resume --mode <name>` take the same names, since 2026-12-28. Nobody is there, so each question gets a no at once. Without the option, every step runs, as before. The session does not keep it, so a program names it each time.
 - The mode also counts for the writers of a fleet and for the agent that changes a decision.
 - **Manual:** the question shows the whole command, or all lines of the change. A character that hides text shows its number. A call with fields that its tool does not know shows as it came. Ctrl+R says yes, Esc says no.
   Udon asks once for each exact command in a session. `ls` and `pwd` do not ask. Git does, because the settings of a repository can name programs that it runs.

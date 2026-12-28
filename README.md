@@ -90,6 +90,8 @@ Without a sandbox, and with `in-place`, choose how much the agent may do:
 | `auto`   | what a small model finds safe                              |
 | `manual` | only what reads. You say yes to each command and each edit |
 
+`/mode` changes it on the screen. Without the screen, `udon run --mode auto "fix the test"` does the same, and each question gets a no.
+
 > [!IMPORTANT]
 > A service with a command runs on your computer, also when the agent works in a sandbox.
 

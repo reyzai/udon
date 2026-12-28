@@ -1,5 +1,5 @@
 import { Command, Option } from '@commander-js/extra-typings';
-import { clean } from '@udon/events';
+import { clean, MODES } from '@udon/events';
 
 import manifest from '../package.json' with { type: 'json' };
 import { showAgents } from './agents.ts';
@@ -9,6 +9,12 @@ import { connect, showModels, signIn, signOut } from './login.ts';
 import { runSession } from './run.ts';
 import { init, setUp } from './setup.ts';
 import { addSharing } from './sharing-commands.ts';
+
+/** Nobody is there to say yes, so `manual` leaves only what reads. */
+const modeOption = new Option(
+  '--mode <name>',
+  'what the agent may do without you, for a run without the screen: free runs every step, auto runs what a small model finds safe, manual runs only what reads; each question gets a no (default: free)',
+).choices(MODES);
 
 const program = new Command('udon')
   .description('A coding agent that one config file controls.')
@@ -39,12 +45,14 @@ program
       'go on with this session; Udon shows a list when the id is missing',
     ).conflicts('sandbox'),
   )
+  .addOption(modeOption)
   .option('--json', 'print one event per line, for programs', false)
-  .action(async (words, { continue: isLast, json, model, resume, sandbox }) => {
+  .action(async (words, { continue: isLast, json, mode, model, resume, sandbox }) => {
     refuseUnknown(program.args);
     process.exitCode = await runSession({
       json,
       message: words.join(' '),
+      mode,
       model,
       resume: isLast === true ? 'latest' : resume,
       sandbox,
@@ -57,12 +65,14 @@ program
   .argument('[message...]', 'what to do next; the agent just goes on when it is missing')
   .option('--session <id>', 'another session than the last one', 'latest')
   .option('--model <provider/model>', 'use another model from now on')
+  .addOption(modeOption)
   .option('--json', 'print one event per line, for programs', false)
-  .action(async (words, { json, model, session }) => {
+  .action(async (words, { json, mode, model, session }) => {
     process.exitCode = await runSession({
       goesOn: true,
       json,
       message: words.join(' '),
+      mode,
       model,
       resume: session,
     });
