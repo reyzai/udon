@@ -15,24 +15,53 @@ export type { WorkCommit } from './work-commit.ts';
 
 const NO_REPOSITORY = 128;
 
-/** Gives the folder of the whole repository, or the folder itself when it is in none. */
+/**
+ * Gives the folder of the whole repository, or the folder itself when it is in none. The settings
+ * of a repository can name any other folder as its files, so a download could open the project of
+ * somebody else. Only the place of `.git` counts.
+ */
 export async function findProject(folder: string): Promise<string> {
   const root = await readLine(
     openOwnGit(folder)(['rev-parse', '--show-toplevel'], { answers: [0, NO_REPOSITORY] }),
   );
-  return root === '' ? folder : root;
+  return root === '' ? folder : findNearest(await realpath(folder));
+}
+
+/** Gives the first folder on the way up that has a `.git`, or the start when none has it. */
+async function findNearest(start: string): Promise<string> {
+  for (let folder = start; folder !== path.dirname(folder); folder = path.dirname(folder)) {
+    if (await exists(path.join(folder, '.git'))) {
+      return folder;
+    }
+  }
+  return start;
 }
 
 /**
  * Gives the same folder for all work trees of a repository: the first work tree, or the repository
- * itself when it has none. Without a second work tree, this is the folder of the project.
+ * itself when it has none. A folder that the repository does not know as its work tree is a project
+ * of its own.
  */
 export async function findSharedProject(folder: string): Promise<string> {
-  const [own, common = own] = await askGitFolders(folder);
-  if (own === undefined || common === undefined || own === common) {
-    return findProject(folder);
+  const [project, [own, common]] = await Promise.all([findProject(folder), askGitFolders(folder)]);
+  if (own === undefined || common === undefined || !(await isConfirmed(project, own, common))) {
+    return project;
   }
   return path.basename(common) === '.git' ? path.dirname(common) : common;
+}
+
+/**
+ * A downloaded folder can name any repository of this computer as its own. So the repository has to
+ * name the folder too, in a file that only its owner can write.
+ */
+async function isConfirmed(project: string, own: string, common: string): Promise<boolean> {
+  const note = Bun.file(path.join(own, 'gitdir'));
+  if (path.dirname(own) !== path.join(common, 'worktrees') || !(await note.exists())) {
+    return false;
+  }
+  const text = await note.text();
+  const named = path.resolve(own, text.trim());
+  return (await exists(named)) && (await realpath(named)) === path.join(project, '.git');
 }
 
 /** The Git folder of this work tree, and the one that all of them share. Empty without a repository. */

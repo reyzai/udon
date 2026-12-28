@@ -111,6 +111,22 @@ describe.skipIf(!hasPrograms)('the repositories inside of a project, with a wall
     expect(found).toStrictEqual([false, false, true]);
   });
 
+  it('do not open another folder, whatever their settings say', async () => {
+    const desk = await createGuardedDesk();
+    const other = path.join(desk.outside, 'other');
+    await createRepository(other);
+    await git(desk.repo, 'config', 'core.worktree', desk.outside);
+    await git(other, 'config', 'core.worktree', desk.repo);
+
+    const work = [bash(`touch new.txt '${desk.outside}/a.txt' '${desk.repo}/b.txt'`), RESULTS];
+    await desk.run(['run', ...IN_PLACE, 'work'], work);
+    await desk.run(['run', ...IN_PLACE, 'work'], work, other);
+
+    const names = [`${desk.repo}/new.txt`, `${other}/new.txt`, `${desk.outside}/a.txt`];
+    const found = await Promise.all(names.map(async (name) => exists(name)));
+    expect(found).toStrictEqual([true, true, false]);
+  });
+
   it('start no agent when Udon cannot find all of them', async () => {
     const desk = await createGuardedDesk();
     const locked = path.join(desk.repo, 'locked');
