@@ -259,7 +259,7 @@ test('goes back to the models after a sign-in that did not work', async () => {
   await screen.waitFor('Connect an account');
   await screen.press('DeepSeek');
   await screen.press(ENTER);
-  await screen.waitFor('enter answers');
+  await screen.waitFor('Enter DeepSeek API key');
   await screen.press(ENTER);
   await screen.waitFor('The key is empty. Nothing changed.');
   await screen.press(ESCAPE);
