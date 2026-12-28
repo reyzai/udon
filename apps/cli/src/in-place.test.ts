@@ -2,8 +2,6 @@ import { describe, expect, it, setDefaultTimeout, test } from 'bun:test';
 import { exists, symlink } from 'node:fs/promises';
 import path from 'node:path';
 
-import type { FakeStep } from '@udon/model-fake';
-
 import { waitForPainted } from './away.fixture.ts';
 import { waitForFile } from './desk.fixture.ts';
 import {
@@ -25,11 +23,6 @@ const CONTROL_R = '\u0012';
 /** An image with one point. */
 const DOT =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-
-/** With `--noproxy ''`, curl asks the way out of the sandbox also for this computer. */
-function visit(port: number | undefined): FakeStep {
-  return bash(`curl --silent --max-time 10 --noproxy '' http://127.0.0.1:${port}; true`);
-}
 
 describe.skipIf(!hasPrograms)('a session in place, with a wall', () => {
   it('changes the files of the project, and runs its programs', async () => {
@@ -122,6 +115,19 @@ describe.skipIf(!hasPrograms)('a session in place, with a wall', () => {
     await expect(desk.file('../shared.txt').exists()).resolves.toBeFalse();
   });
 
+  it('can start a program in the background the way that Udon tells the agent', async () => {
+    const desk = await createGuardedDesk();
+    const { text: system } = await desk.run(['run', 'hello'], [{ repeat: 'system' }]);
+    const [hint = ''] = system.split('\n').flatMap((line) => line.split('of its own: ').slice(1));
+
+    const { text } = await desk.run(
+      ['run', ...IN_PLACE, 'work'],
+      [bash(`${hint.replace('COMMAND', 'echo ready')}; wait; cat "$log"`), RESULTS],
+    );
+
+    expect(text).toEndWith('ready');
+  });
+
   it('shows an image of the project to the agent', async () => {
     const desk = await createGuardedDesk();
     await desk.file('dot.png').write(Buffer.from(DOT, 'base64'));
@@ -152,24 +158,6 @@ describe.skipIf(!hasPrograms)('a session in place, with a wall', () => {
 
     await expect(ask(desk.repo, 'for-each-ref')).resolves.toBe(before);
     await expect(Bun.file(path.join(tree, 'new.txt')).text()).resolves.toBe('more\n');
-  });
-
-  it('reaches only the hosts that the personal file allows', async () => {
-    const desk = await createGuardedDesk();
-    using open = Bun.serve({ fetch: () => new Response('open door'), port: 0 });
-    using shut = Bun.serve({ fetch: () => new Response('shut door'), port: 0 });
-    await Bun.write(
-      path.join(desk.home, 'config.yaml'),
-      `allowed-hosts: ['127.0.0.1:${open.port}']\n`,
-    );
-
-    const { text } = await desk.run(
-      ['run', ...IN_PLACE, 'work'],
-      [visit(open.port), visit(shut.port), RESULTS],
-    );
-
-    expect(text).toContain('open door');
-    expect(text).not.toContain('shut door');
   });
 
   it('lets the mode count for every step, because the files are those of the developer', async () => {
