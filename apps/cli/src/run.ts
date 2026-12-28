@@ -16,11 +16,14 @@ import { createPlainScreen } from './screen.ts';
 /** 130 is what a shell gives for a program that the developer stopped. */
 const EXIT_CODES = { aborted: 130, done: 0, failed: 1 } as const satisfies Record<Outcome, number>;
 
+/** Stands for the standard input, as for many programs. */
+const STANDARD_INPUT = '-';
+
 export interface RunOptions {
   /** The agent just goes on when there is no message. Otherwise the screen opens. */
   readonly goesOn?: boolean;
   readonly json: boolean;
-  /** Empty when the developer gave none. */
+  /** Empty when the developer gave none, and `-` for the text of the standard input. */
   readonly message: string;
   /** What the agent may do. Without it, every step runs. */
   readonly mode?: Mode | undefined;
@@ -33,7 +36,8 @@ export interface RunOptions {
 
 /** Runs one session in the current folder and gives the exit code. */
 export async function runSession(options: RunOptions): Promise<number> {
-  const { goesOn = false, json, message, mode, resume } = options;
+  const { goesOn = false, json, mode, resume } = options;
+  const message = await readMessage(options.message);
   const interactive = message === '' && !goesOn;
   if (interactive && mode !== undefined) {
     throw new Error('--mode needs a message. On the screen, choose it with /mode.');
@@ -79,6 +83,21 @@ export async function runSession(options: RunOptions): Promise<number> {
   );
   resources.use(abortOnSignals(session));
   return EXIT_CODES[await (message === '' ? session.resume() : session.send(message))];
+}
+
+/**
+ * Every program on the computer can read an argument, so one that starts Udon can send a private
+ * message through the standard input.
+ */
+async function readMessage(message: string): Promise<string> {
+  if (message !== STANDARD_INPUT) {
+    return message;
+  }
+  const input = await Bun.stdin.text();
+  if (input.trim() === '') {
+    throw new Error('The standard input has no message.');
+  }
+  return input.trimEnd();
 }
 
 /** Nobody is there, so no step may wait. */

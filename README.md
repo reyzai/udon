@@ -80,6 +80,8 @@ The agent changes your files, but nothing outside of the project and the tempora
 allowed-hosts: [registry.npmjs.org]
 ```
 
+An app that starts Udon can send the message through the standard input, because every program on the computer can read an argument: `udon run --json - < message.txt`.
+
 The host of a Git remote opens the way for a push too. The wall uses Seatbelt on macOS. Linux needs `bubblewrap`, `socat` and `ripgrep`. When the wall cannot stand, no agent starts.
 
 Without a sandbox, and with `in-place`, choose how much the agent may do:

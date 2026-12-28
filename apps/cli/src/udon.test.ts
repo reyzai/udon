@@ -72,6 +72,30 @@ test('goes on with the same conversation after a restart', async () => {
   expect(text).toBe('the word is noodle\nwhat is the word?');
 });
 
+test.each([['run'], ['resume']])(
+  'udon %s - takes the message from the standard input',
+  async (name) => {
+    const desk = await createDesk();
+    await desk.run(['run', 'the word is noodle'], [{ text: 'Noted.' }]);
+
+    const { exitCode, shown } = await desk.tell([name, '-'], 'say "it"\n\n-- on two lines\n', [
+      { repeat: 'messages' },
+    ]);
+
+    expect(exitCode).toBe(0);
+    expect(shown).toContain('say "it"\n\n-- on two lines');
+  },
+);
+
+test('starts nothing when the standard input is empty', async () => {
+  const desk = await createDesk();
+
+  const { exitCode, shown } = await desk.tell(['run', '-'], ' \n', [{ text: 'Hello.' }]);
+
+  expect(exitCode).toBe(1);
+  expect(shown).toBe('The standard input has no message.\n');
+});
+
 test('stops a command that outlived a crash, and tells the agent', async () => {
   const desk = await createDesk();
   const crashed = await desk.start(

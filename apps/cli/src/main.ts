@@ -27,7 +27,10 @@ const program = new Command('udon')
 program
   .command('run', { isDefault: true })
   .description('start a session in this folder')
-  .argument('[message...]', 'what to do; Udon asks for it when it is missing')
+  .argument(
+    '[message...]',
+    'what to do, or - to read it from the standard input; Udon asks for it when it is missing',
+  )
   .option('--model <provider/model>', `the model to use (default: ${DEFAULT_MODEL})`)
   .option(
     '--sandbox <name>',
@@ -62,7 +65,10 @@ program
 program
   .command('resume')
   .description('go on with the last session of this folder without the screen, for scripts')
-  .argument('[message...]', 'what to do next; the agent just goes on when it is missing')
+  .argument(
+    '[message...]',
+    'what to do next, or - to read it from the standard input; the agent just goes on when it is missing',
+  )
   .option('--session <id>', 'another session than the last one', 'latest')
   .option('--model <provider/model>', 'use another model from now on')
   .addOption(modeOption)
