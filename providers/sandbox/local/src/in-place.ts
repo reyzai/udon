@@ -1,4 +1,4 @@
-import { mkdtemp, realpath } from 'node:fs/promises';
+import { mkdtemp, realpath, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -45,7 +45,7 @@ export async function openInPlaceSandbox(
   const temporary = await realpath(await mkdtemp(path.join(tmpdir(), 'udon-wall-')));
   const wall = { folder, manager, temporary };
   const { ask, rules } = openNetwork(network, deniedHosts);
-  await orNoWall(async () => {
+  await orNoWall(temporary, async () => {
     await manager.initialize(
       {
         filesystem: {
@@ -82,10 +82,12 @@ function toLiteral(name: string): { readonly literal: true; readonly path: strin
   return { literal: true, path: name };
 }
 
-async function orNoWall(build: () => Promise<void>): Promise<void> {
+async function orNoWall(temporary: string, build: () => Promise<void>): Promise<void> {
   try {
     await build();
   } catch (error) {
+    // No command of the agent has run, so the folder is empty.
+    await rmdir(temporary);
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(
       `Udon cannot build the wall of "in-place" here, so no agent started: ${reason}. The wall cannot stand inside another sandbox. On Linux, it needs bubblewrap, socat and ripgrep.`,

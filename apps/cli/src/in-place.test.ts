@@ -1,5 +1,5 @@
 import { describe, expect, it, setDefaultTimeout, test } from 'bun:test';
-import { exists, symlink } from 'node:fs/promises';
+import { exists, readdir, symlink } from 'node:fs/promises';
 import path from 'node:path';
 
 import { waitForPainted } from './away.fixture.ts';
@@ -257,7 +257,12 @@ test.skipIf(SEATBELT === null)('starts no agent when the wall cannot stand', asy
     ],
     {
       cwd: desk.repo,
-      env: { ...Bun.env, UDON_HOME: desk.home, UDON_MODEL: 'fake/scripted' },
+      env: {
+        ...Bun.env,
+        TMPDIR: desk.outside,
+        UDON_HOME: desk.home,
+        UDON_MODEL: 'fake/scripted',
+      },
       stderr: 'pipe',
       stdin: 'ignore',
       stdout: 'pipe',
@@ -273,4 +278,5 @@ test.skipIf(SEATBELT === null)('starts no agent when the wall cannot stand', asy
   expect(exitCode).toBe(1);
   expect(output).toBe('');
   expect(problem).toContain('cannot build the wall');
+  await expect(readdir(desk.outside)).resolves.toStrictEqual(['remote.git']);
 });
