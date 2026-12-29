@@ -130,6 +130,8 @@ const udonEvent = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('side_note_closed') }),
   /** Which agents watch the work of the main agent, and why others do not. */
   z.strictObject({
+    /** Nothing went wrong. `problem` is only good to know. */
+    isCalm: z.boolean().optional(),
     names: z.array(z.string()),
     problem: z.string(),
     type: z.literal('watchers'),

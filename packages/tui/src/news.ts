@@ -62,6 +62,6 @@ export function isBad(event: News): boolean {
     event.type === 'files_waiting' ||
     event.type === 'sync_failed' ||
     (event.type === 'verdict' && event.problems.length > 0) ||
-    (event.type === 'watchers' && event.problem !== '')
+    (event.type === 'watchers' && event.problem !== '' && event.isCalm !== true)
   );
 }

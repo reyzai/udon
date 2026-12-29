@@ -87,6 +87,10 @@ export class StreamWatcher {
     }
   }
 
+  public get name(): string {
+    return this.#options.job.name;
+  }
+
   /** Watches only while a job works that it follows. Without a job, it always does. */
   public follow(job: string | undefined): void {
     const isOn = job === undefined || this.#options.job.watches?.includes(job) !== false;

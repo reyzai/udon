@@ -61,3 +61,15 @@ test('reads a verdict on the line of the check', async () => {
   expect(shown).toContain('Nobody ran a test.');
   expect(shown).not.toContain('has not checked the last part');
 });
+
+test('names a watcher that still reads when the turn is over, and shows its note later', async () => {
+  const desk = await createDesk();
+  await using screen = await startWatched(desk, [
+    { text: 'All is tested.' },
+    { seconds: 17, sees: 'All is tested.', watch: 'note: Nobody ran a test.' },
+  ]);
+
+  await screen.waitFor('still read its last part: security');
+
+  await expect(screen.waitFor('Nobody ran a test.')).resolves.toContain('has a note');
+});

@@ -161,11 +161,23 @@ export class Crew {
   /** What the agent has to hear before the turn can end. */
   async #takeNotes(): Promise<string | undefined> {
     if (this.#pending.length === 0 && this.#isTurnOpen) {
-      const all = Promise.all(this.#watchers.map(async (watcher) => watcher.settle()));
+      const reading = new Set(this.#watchers);
+      const all = Promise.all(
+        this.#watchers.map(async (watcher) => {
+          await watcher.settle();
+          reading.delete(watcher);
+        }),
+      );
       const late = AbortSignal.timeout(SETTLE_MS);
       await Promise.race([all, whenAborted(AbortSignal.any([this.#hurry.signal, late]))]);
-      if (late.aborted) {
-        this.#warn('The turn ended before all watchers had read its last part.');
+      if (late.aborted && reading.size > 0) {
+        const names = [...reading].map(({ name }) => name).join(', ');
+        this.#options.onEvent({
+          isCalm: true,
+          names: [],
+          problem: `The turn is over, and these watchers still read its last part: ${names}`,
+          type: 'watchers',
+        });
       }
     }
     if (this.#pending.length === 0 || !this.#isTurnOpen) {
