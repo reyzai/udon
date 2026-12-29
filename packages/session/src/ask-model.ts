@@ -14,6 +14,12 @@ export interface ModelQuestion {
   readonly timeoutMs: number;
 }
 
+/** The text of the model, or why there is none. */
+export type Reply =
+  | { readonly failure: 'error'; readonly reason: string }
+  | { readonly failure: 'timeout' }
+  | { readonly text: string };
+
 /** Pi counts only what is in the conversation. */
 const spent = new WeakMap<AgentSession, Usage>();
 
@@ -34,8 +40,21 @@ function readBeside(pi: AgentSession): readonly Usage[] {
 export async function askModel(
   pi: AgentSession,
   model: Model<Api>,
-  { content, reasoning, signal, systemPrompt, timeoutMs }: ModelQuestion,
+  question: ModelQuestion,
 ): Promise<string | undefined> {
+  const reply = await askForReply(pi, model, question);
+  return 'text' in reply ? reply.text : undefined;
+}
+
+/** The same as `askModel`, for those who tell the developer why there is no answer. */
+export async function askForReply(
+  pi: AgentSession,
+  model: Model<Api>,
+  { content, reasoning, signal, systemPrompt, timeoutMs }: ModelQuestion,
+): Promise<Reply> {
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const fail = (reason: string): Reply =>
+    timeout.aborted ? { failure: 'timeout' } : { failure: 'error', reason };
   try {
     const answer = await pi.modelRuntime.completeSimple(
       model,
@@ -44,7 +63,7 @@ export async function askModel(
       {
         cacheRetention: 'none',
         ...(reasoning !== undefined && { reasoning }),
-        signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
+        signal: AbortSignal.any([signal, timeout]),
       },
     );
     const { cacheRead, cacheWrite, cost, input, output } = answer.usage;
@@ -56,8 +75,10 @@ export async function askModel(
     };
     countBeside(pi, answer);
     spent.set(pi, addUsage([...readBeside(pi), used]));
-    return answer.stopReason === 'stop' ? readText(answer) : undefined;
-  } catch {
-    return undefined;
+    return answer.stopReason === 'stop'
+      ? { text: readText(answer) }
+      : fail(answer.errorMessage ?? `it ended with "${answer.stopReason}"`);
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
   }
 }

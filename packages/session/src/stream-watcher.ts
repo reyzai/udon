@@ -5,11 +5,15 @@ import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { WatchJob } from '@udon/config';
 
 import type { AgentStream, StreamPart } from './agent-stream.ts';
-import { askModel } from './ask-model.ts';
+import { askForReply } from './ask-model.ts';
+import type { Reply } from './ask-model.ts';
 import { readVerdict, WATCH_PROMPT } from './verdict.ts';
+import type { Verdict } from './verdict.ts';
+import { toPlainLine } from './work.ts';
 import { createWrapper } from './wrapper.ts';
 
-const TIMEOUT_MS = 20_000;
+const TIMEOUT_SECONDS = 20;
+const MS_PER_SECOND = 1000;
 /** A long text gets a look before its end, each time that it has grown so much. */
 const CHARS_BETWEEN = 700;
 const MAX_EARLIER_CHARS = 8000;
@@ -18,6 +22,7 @@ const OVERLAP = 500;
 const MAX_SAID = 20;
 /** After so many failures in a row, the developer has to know. */
 const MAX_FAILURES = 2;
+const MAX_REASON_CHARS = 200;
 
 const PLAN =
   '<request> is what the developer wants. The agent writes only the part in <plan>. Other agents write the rest at this moment, so it is no problem that their files are missing.';
@@ -42,8 +47,8 @@ export interface StreamWatcherOptions {
   readonly readsAll?: boolean;
   readonly stream: AgentStream;
   readonly onFinding: (finding: Finding) => void;
-  /** The model gave no answer two times, so nobody has read the last part. */
-  readonly onFailure: () => void;
+  /** It got no verdict two times, so it has not judged the last part. `reason` ends a sentence. */
+  readonly onFailure: (reason: string) => void;
   /** It read what it could not read before, so nothing is left out. */
   readonly onRecovery?: () => void;
 }
@@ -131,15 +136,15 @@ export class StreamWatcher {
       await this.#pause();
       this.#hasNews = false;
       const place = this.#place;
-      const isRead = await this.#read(signal);
-      if (!isRead && !signal.aborted) {
+      const problem = await this.#read(signal);
+      if (problem !== undefined && !signal.aborted) {
         // The next look reads the same parts again, because nobody has judged them.
         this.#place = place;
         this.#seen = undefined;
         this.#failures += 1;
         this.#hasNews ||= this.#failures < MAX_FAILURES;
         if (this.#failures === MAX_FAILURES) {
-          this.#options.onFailure();
+          this.#options.onFailure(problem);
         }
       }
     }
@@ -154,38 +159,39 @@ export class StreamWatcher {
     }
   }
 
-  /** Gives false when a part got no answer. */
-  async #read(signal: AbortSignal): Promise<boolean> {
+  /** Gives the reason when a part got no verdict. */
+  async #read(signal: AbortSignal): Promise<string | undefined> {
     const { limit = askNow, model, onFinding, pi, stream } = this.#options;
     const { step } = stream;
-    const answers = await Promise.all(
+    const replies = await Promise.all(
       this.#writeQuestions().map(async (content) =>
         limit(async () =>
-          askModel(pi, model, {
+          askForReply(pi, model, {
             content,
             signal,
             systemPrompt: WATCH_PROMPT,
-            timeoutMs: TIMEOUT_MS,
+            timeoutMs: TIMEOUT_SECONDS * MS_PER_SECOND,
           }),
         ),
       ),
     );
-    const verdicts = answers.map((answer) => readVerdict(answer ?? ''));
-    for (const verdict of verdicts) {
+    const judged = replies.map((reply) => judge(reply));
+    for (const { verdict } of judged) {
       if (verdict?.text !== undefined && !signal.aborted && !this.#said.includes(verdict.text)) {
         this.#said.push(verdict.text);
         // The agent can be at another step by now, and that one is not to blame.
         onFinding({ isStop: verdict.isStop && stream.step === step, text: verdict.text });
       }
     }
-    if (verdicts.includes(undefined)) {
-      return false;
+    const failed = judged.find(({ verdict }) => verdict === undefined);
+    if (failed !== undefined) {
+      return failed.problem;
     }
     if (this.#failures >= MAX_FAILURES) {
       this.#options.onRecovery?.();
     }
     this.#failures = 0;
-    return true;
+    return undefined;
   }
 
   /** A long text goes into more than one question, so the watcher reads all of it. */
@@ -214,6 +220,26 @@ export class StreamWatcher {
       ].join('\n\n');
     });
   }
+}
+
+interface Judged {
+  /** Why there is no verdict. */
+  readonly problem: string;
+  readonly verdict: Verdict | undefined;
+}
+
+function judge(reply: Reply): Judged {
+  if ('text' in reply) {
+    return {
+      problem: 'the answer of its model has no verdict',
+      verdict: readVerdict(reply.text),
+    };
+  }
+  const problem =
+    reply.failure === 'timeout'
+      ? `its model gave no answer in ${TIMEOUT_SECONDS} s`
+      : `its model failed: ${toPlainLine(reply.reason).slice(0, MAX_REASON_CHARS)}`;
+  return { problem, verdict: undefined };
 }
 
 async function askNow<Answer>(ask: () => Promise<Answer>): Promise<Answer> {

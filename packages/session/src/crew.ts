@@ -68,9 +68,9 @@ export class Crew {
             new StreamWatcher({
               job,
               model,
-              onFailure: () => {
+              onFailure: (reason) => {
                 this.#warn(
-                  `"${job.name}" got no answer from its model, so nobody checks the work now. It tries again with the next step.`,
+                  `"${job.name}" has not checked the last part of the work, and tries again with the next step. The reason: ${reason}`,
                 );
               },
               onFinding: (finding) => {

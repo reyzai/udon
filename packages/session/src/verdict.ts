@@ -2,6 +2,12 @@ import { toPlainLine } from './work.ts';
 
 const MAX_NOTE_CHARS = 600;
 const VERDICT = /^\s*(?<kind>again|note|ok|stop)\b\s*(?::\s*(?<text>\S.*))?$/imu;
+/**
+ * A small model sometimes writes the verdict on the line of its check. It counts only after the end
+ * of a sentence, so "this is not ok" is no verdict.
+ */
+const VERDICT_AFTER_CHECK =
+  /^\s*check:.*?[.!?]\s+(?:(?<word>again|ok)\.?|(?<kind>note|stop):\s*(?<text>\S.*))\s*$/imu;
 
 /** The check before the verdict is what makes a small model find the mistakes. */
 export const WATCH_PROMPT = `You watch another coding agent while it works. You get its stream: its thoughts, its messages, its tool calls and their results, and what the developer asked. You look only for what the developer wrote in <look_for>. You work beside the agent, and it does not wait for you.
@@ -32,8 +38,12 @@ export interface Verdict {
 
 /** Gives nothing when the model did not answer the question. */
 export function readVerdict(answer: string): Verdict | undefined {
-  const { kind, text } = VERDICT.exec(answer)?.groups ?? {};
-  const word = kind?.toLowerCase();
+  const {
+    kind,
+    text,
+    word: short,
+  } = (VERDICT.exec(answer) ?? VERDICT_AFTER_CHECK.exec(answer))?.groups ?? {};
+  const word = (kind ?? short)?.toLowerCase();
   switch (word) {
     case 'again':
     case 'ok': {

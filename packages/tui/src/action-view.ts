@@ -32,7 +32,9 @@ export function createAction(action: Action, options: ItemOptions): Renderable {
     ...onClick(onToggle),
     width: '100%',
   });
-  const text = `${lines.length > 0 ? '▾' : '▸'} ${describeAction(action).verb.padEnd(VERB_WIDTH)}`;
+  const { verb } = describeAction(action);
+  // A long verb still needs a space after it.
+  const text = `${lines.length > 0 ? '▾' : '▸'} ${`${verb} `.padEnd(VERB_WIDTH)}`;
   row.add(createSpans([{ color: inkOf(theme, STRENGTH.faint), text }], options));
   row.add(createTarget(action, options));
   box.add(row);

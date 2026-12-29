@@ -77,14 +77,15 @@ function createAnswer({ isComplete, text }: Answer, options: ItemOptions): Rende
 /** The colors of Markdown and code. */
 export function createSyntax(context: RenderContext, theme: Theme): SyntaxStyle {
   const ink = inkOf(theme);
-  const [accent, info, ok, works] = (['accent', 'info', 'ok', 'works'] as const).map((role) => ({
+  // Not `works`, because a terminal that forces its own colors can make it as red as a failure.
+  const [accent, info, ok] = (['accent', 'info', 'ok'] as const).map((role) => ({
     fg: inkOf(theme, STRENGTH.full, role),
   }));
   const quiet = { fg: inkOf(theme, STRENGTH.quiet) };
   return SyntaxStyle.fromStyles(
     {
       comment: { ...quiet, italic: true },
-      constant: { ...works },
+      constant: { ...accent },
       default: { fg: ink },
       function: { ...info },
       keyword: { ...accent },
@@ -95,9 +96,9 @@ export function createSyntax(context: RenderContext, theme: Theme): SyntaxStyle 
       'markup.quote': quiet,
       'markup.raw': { ...ok },
       'markup.strong': { bold: true, fg: ink },
-      number: { ...works },
+      number: { ...accent },
       operator: quiet,
-      property: { ...works },
+      property: { ...accent },
       punctuation: quiet,
       string: { ...ok },
       type: { ...info },

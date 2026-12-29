@@ -1,9 +1,7 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
 
-import type { FakeStep } from '@udon/model-fake';
-
 import { createDesk, waitForFile } from './desk.fixture.ts';
-import type { Desk } from './desk.fixture.ts';
+import { JOBS, NOTES, startWatched } from './watched.fixture.ts';
 
 // Each test runs the real command in a terminal, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -11,29 +9,6 @@ setDefaultTimeout(120_000);
 const ENTER = '\r';
 const ESCAPE = '\u001B';
 const CONTROL_R = '\u0012';
-const JOBS = `jobs:
-  build:
-  security:
-    watch: build
-    look-for: No command deletes data.
-`;
-const NOTES = 'Other agents watch your work for the developer.';
-
-/** Gives the agent a job in a project where the developer allows the watchers. */
-async function startWatched(
-  desk: Desk,
-  answers: readonly FakeStep[],
-  jobs = JOBS,
-): ReturnType<Desk['open']> {
-  await desk.file('.udon/config.yaml').write(jobs);
-  const screen = await desk.open(answers);
-  await screen.waitFor('What should we make?');
-  await screen.press(`do it${ENTER}`);
-  await screen.waitFor('Let these agents watch the work?');
-  await screen.press(CONTROL_R);
-  await screen.waitFor('Watching the work: security');
-  return screen;
-}
 
 test('stops a step that is going wrong, and the agent goes on with the note', async () => {
   const desk = await createDesk();
@@ -89,29 +64,6 @@ test('does not stop a later step for what an earlier one did', async () => {
 
   await expect(screen.waitFor(NOTES)).resolves.toContain('has a note');
   await expect(desk.file('finished').exists()).resolves.toBe(true);
-});
-
-test('reads a part again when the model of the watcher failed once', async () => {
-  const desk = await createDesk();
-  await using screen = await startWatched(desk, [
-    { text: 'All is tested.' },
-    { sees: 'All is tested.', watch: null },
-    { sees: 'All is tested.', watch: 'note: Nobody ran a test.' },
-    { repeat: 'messages' },
-  ]);
-
-  await expect(screen.waitFor(NOTES)).resolves.toContain('Nobody ran a test.');
-});
-
-test('says that nobody checks the work when the model of the watcher fails', async () => {
-  const desk = await createDesk();
-  await using screen = await startWatched(desk, [
-    { text: 'All is tested.' },
-    { sees: 'All is tested.', watch: null },
-    { sees: 'All is tested.', watch: null },
-  ]);
-
-  await expect(screen.waitFor('got no answer from its model')).resolves.toContain('security');
 });
 
 test('an answer to one watcher does not silence another one', async () => {
