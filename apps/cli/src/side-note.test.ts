@@ -50,12 +50,13 @@ test('tells what the agent did not say, and gives it to the agent only on demand
   await screen.press(ENTER);
   await screen.waitFor('enter sends');
   await screen.press(`fix it${ENTER}`);
-  const answered = await screen.waitFor('fix it', 2);
+  await screen.waitFor('fix it', 2);
+  // The line above the message box goes with the next tick of the screen.
+  const answered = await screen.waitUntilGone('ctrl+n reads it');
 
   expect(opened).toContain('echo imports the file');
   // Once in the message, and once in the answer that repeats what the agent got.
   expect(answered.split('A side agent looked at your work.')).toHaveLength(3);
-  expect(answered).not.toContain('ctrl+n reads it');
 });
 
 test('does not tell a note without proof, or one that can wait', async () => {
