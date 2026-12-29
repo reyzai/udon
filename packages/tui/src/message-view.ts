@@ -1,14 +1,13 @@
-import { BoxRenderable, TextRenderable } from '@opentui/core';
+import { BoxRenderable, TextAttributes, TextRenderable } from '@opentui/core';
 import type { Renderable, RenderContext } from '@opentui/core';
 import { listDropped, OWN_COMMAND, readAuthor, showDropped } from '@udon/events';
 
 import { createPictures } from './dropped-view.ts';
 import type { Item, Message } from './items.ts';
-import { toStyledText } from './text.ts';
-import { inkOf, STRENGTH, tintOf } from './theme.ts';
+import { inkOf, onColor, STRENGTH, textOf, tintOf } from './theme.ts';
 import type { Theme } from './theme.ts';
 
-const TINT = { bar: 0.8, ground: 0.12 } as const;
+const TINT = { bar: 0.8, ground: 0.2 } as const;
 const INDENT = 2;
 
 interface Look {
@@ -22,8 +21,12 @@ interface Name {
   readonly more: readonly string[];
 }
 
-/** Everybody who writes has a color, and the name stands at the same place above the words. */
-const COLORS = { guest: 'works', udon: 'accent', you: 'info' } as const;
+/**
+ * Everybody who writes has a color, and the name stands at the same place above the words.
+ * A terminal that forces its own colors on text often makes `info` and the ink the same color. So
+ * the words of the developer have `accent`, and each name stands on a ground of its color.
+ */
+const COLORS = { guest: 'works', udon: 'info', you: 'accent' } as const;
 
 /** What a person or a guest wrote: a bar and a ground in their color, and their name. */
 export function createMessage(message: Message, look: Look): Renderable {
@@ -49,7 +52,12 @@ export function createMessage(message: Message, look: Look): Renderable {
       look,
     ),
   );
-  body.add(new TextRenderable(context, { content: showDropped(text), fg: inkOf(theme) }));
+  body.add(
+    new TextRenderable(context, {
+      content: showDropped(text),
+      fg: textOf(theme, COLORS[who], TINT.ground),
+    }),
+  );
   const pictures = createPictures(context, theme, listDropped(text));
   pictures.marginTop = 1;
   body.add(pictures);
@@ -92,13 +100,24 @@ export function addUdonName(view: Renderable, look: Look): Renderable {
 
 function createName({ more, name, who }: Name, { context, theme }: Look): Renderable {
   const rest = more.filter((one) => one !== '').map((one) => `  ${one}`);
-  return new TextRenderable(context, {
-    content: toStyledText([
-      { color: inkOf(theme, STRENGTH.full, COLORS[who]), isBold: true, text: name },
-      { color: inkOf(theme, STRENGTH.faint), text: rest.join('') },
-    ]),
-    flexShrink: 0,
-  });
+  const line = new BoxRenderable(context, { flexDirection: 'row', flexShrink: 0, width: '100%' });
+  line.add(
+    new TextRenderable(context, {
+      attributes: TextAttributes.BOLD,
+      bg: tintOf(theme, 1, COLORS[who]),
+      content: ` ${name} `,
+      fg: onColor(theme, COLORS[who]),
+      flexShrink: 0,
+    }),
+  );
+  line.add(
+    new TextRenderable(context, {
+      content: rest.join(''),
+      fg: inkOf(theme, STRENGTH.faint),
+      flexShrink: 1,
+    }),
+  );
+  return line;
 }
 
 /** Udon starts to talk or to work here, after somebody else. */

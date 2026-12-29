@@ -36,7 +36,7 @@ export function createNote(note: Note, { context, isFirst, theme }: NoteOptions)
   if (isFirst) {
     const faint = inkOf(theme, STRENGTH.faint);
     add([
-      { color: inkOf(theme, STRENGTH.full, 'accent'), isBold: true, text: 'system' },
+      { color: inkOf(theme, STRENGTH.quiet), isBold: true, text: 'system' },
       { color: faint, text: step === undefined ? '' : '  sets up the sandbox' },
     ]);
   }
@@ -52,7 +52,7 @@ export function createNote(note: Note, { context, isFirst, theme }: NoteOptions)
   }
   box.add(
     new BoxRenderable(context, {
-      backgroundColor: tintOf(theme, BAR, isProblem ? 'asks' : 'accent'),
+      backgroundColor: tintOf(theme, BAR, isProblem ? 'asks' : 'ink'),
       flexShrink: 0,
       width: 1,
     }),

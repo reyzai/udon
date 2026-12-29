@@ -105,11 +105,11 @@ function nameSpeaker(
   guest: string | undefined,
 ): PieceLine {
   if (kind === 'lead') {
-    return { paint: { isBold: true, role: 'accent' }, text: 'the lead says' };
+    return { paint: { isBold: true, role: 'info' }, text: 'the lead says' };
   }
   const state = isOpen ? '   not read yet' : '';
   return guest === undefined
-    ? { paint: { isBold: true, role: 'info' }, text: `you say${state}` }
+    ? { paint: { isBold: true, role: 'accent' }, text: `you say${state}` }
     : { paint: { isBold: true, role: 'works' }, text: `${guest} says${state}` };
 }
 

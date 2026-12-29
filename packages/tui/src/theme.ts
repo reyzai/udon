@@ -155,6 +155,20 @@ export function inkOf(theme: Theme, strength: number = STRENGTH.full, role: Role
   return toRgba(theme.colors[role], opacity);
 }
 
+/** A longer text in a color of its own. It is as easy to read as the ink, also over a tint of that color. */
+export function textOf(theme: Theme, role: Role, tint = 0): RGBA {
+  const color = theme.colors[role];
+  const from = mix(theme.ground, color, tint);
+  const end = theme.isLight ? BLACK : WHITE;
+  return toRgba(moveAway(color, { end, from, wanted: INK_CONTRAST }));
+}
+
+/** Text on a full ground of a color: the ground or the ink of the theme, whichever is easier to read. */
+export function onColor({ colors, ground }: Theme, role: Role): RGBA {
+  const color = colors[role];
+  return toRgba(contrast(ground, color) >= contrast(colors.ink, color) ? ground : colors.ink);
+}
+
 /** A thin layer of color over the ground, so the light still shows. */
 export function tintOf(theme: Theme, opacity: number, role: Role = 'ink'): RGBA {
   return toRgba(theme.colors[role], opacity);
