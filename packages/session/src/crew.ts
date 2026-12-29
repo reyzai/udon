@@ -15,13 +15,14 @@ import { writeWatchNotes } from './watch-note.ts';
 /** The agent can disagree with a watcher. After so many stops in one turn, the developer decides. */
 const MAX_STOPS = 3;
 const MAX_ROUNDS = 3;
-/** The turn does not end before the watchers have read it, but it does not wait longer. */
-const SETTLE_MS = 15_000;
+const MS_PER_SECOND = 1000;
 
 type WatchNote = Omit<Extract<UdonEvent, { type: 'watch_note' }>, 'type'>;
 
 export interface CrewOptions extends WatchModels {
   readonly onEvent: (event: UdonEvent) => void;
+  /** The turn does not end before the watchers have read it, but it waits only so many seconds. */
+  readonly watchWait: number;
 }
 
 /** The agents that watch the main agent. Their notes reach it while it works. */
@@ -168,7 +169,7 @@ export class Crew {
           reading.delete(watcher);
         }),
       );
-      const late = AbortSignal.timeout(SETTLE_MS);
+      const late = AbortSignal.timeout(this.#options.watchWait * MS_PER_SECOND);
       await Promise.race([all, whenAborted(AbortSignal.any([this.#hurry.signal, late]))]);
       if (late.aborted && reading.size > 0) {
         const names = [...reading].map(({ name }) => name).join(', ');

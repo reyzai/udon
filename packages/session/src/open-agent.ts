@@ -79,6 +79,7 @@ export async function openAgent(
     providers,
     record,
     repo: row.repo,
+    watchWait: options.watchWait,
   });
   opened.gateway.addTeam(await jobs.allowServices());
   return {

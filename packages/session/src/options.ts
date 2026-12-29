@@ -86,6 +86,8 @@ export interface OpenSessionOptions {
   readonly resume?: string | undefined;
   /** A second look at the work finds what the developer may have missed. It needs a screen that stays. */
   readonly hasSideNotes?: boolean | undefined;
+  /** So many seconds the end of a turn waits for the agents that watch. */
+  readonly watchWait: number;
   /** Checks the project in a clean sandbox after each turn that changed a file. It needs a screen that stays. */
   readonly hasChecks?: boolean | undefined;
   readonly onEvent: (event: UdonEvent) => void;

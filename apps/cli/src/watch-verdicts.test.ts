@@ -1,4 +1,5 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
+import path from 'node:path';
 
 import { createDesk } from './desk.fixture.ts';
 import { NOTES, startWatched } from './watched.fixture.ts';
@@ -62,11 +63,12 @@ test('reads a verdict on the line of the check', async () => {
   expect(shown).not.toContain('has not checked the last part');
 });
 
-test('names a watcher that still reads when the turn is over, and shows its note later', async () => {
+test('names a watcher that still reads after the wait of the developer, and shows its note later', async () => {
   const desk = await createDesk();
+  await Bun.write(path.join(desk.home, 'config.yaml'), 'watch-wait: 1\n');
   await using screen = await startWatched(desk, [
     { text: 'All is tested.' },
-    { seconds: 17, sees: 'All is tested.', watch: 'note: Nobody ran a test.' },
+    { seconds: 6, sees: 'All is tested.', watch: 'note: Nobody ran a test.' },
   ]);
 
   await screen.waitFor('still read its last part: security');

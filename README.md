@@ -263,6 +263,8 @@ jobs:
   code-review: { use: code-review }
 ```
 
+The end of a turn waits up to 30 seconds for the agents that watch. `watch-wait: 60` in your own `~/.config/udon/config.yaml` changes that.
+
 ## A memory for the company
 
 Make an empty private repository, and let everybody who shares the memory push to it. Each person then adds one line to `~/.config/udon/config.yaml`:

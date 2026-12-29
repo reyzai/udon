@@ -20,7 +20,14 @@ export function readOptions(
   { allowInternet = false, denyHost = [] }: RunLimits = {},
 ): Pick<
   OpenSessionOptions,
-  'abilities' | 'company' | 'memory' | 'needsWall' | 'openInPlace' | 'spending' | 'startFleet'
+  | 'abilities'
+  | 'company'
+  | 'memory'
+  | 'needsWall'
+  | 'openInPlace'
+  | 'spending'
+  | 'startFleet'
+  | 'watchWait'
 > {
   return {
     abilities: findAbilities(home, config),
@@ -34,5 +41,6 @@ export function readOptions(
       ),
     spending: config.spending,
     startFleet: config['start-fleet'],
+    watchWait: config['watch-wait'],
   };
 }

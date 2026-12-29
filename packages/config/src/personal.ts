@@ -20,6 +20,9 @@ export const NONE = 'none';
 const AT_ONCE = 3;
 const MINUTES = 60;
 const MAX_PERCENT = 100;
+const WATCH_WAIT = 30;
+/** The developer waits so long for the next turn, so more helps nobody. */
+const MAX_WATCH_WAIT = 600;
 /** A timer cannot wait much longer than three weeks. */
 const MAX_MINUTES = 30_000;
 
@@ -109,6 +112,8 @@ const config = z.strictObject({
    * with `none` only after `/fleet`.
    */
   'start-fleet': z.enum(['auto', 'ask', NONE]).default('auto'),
+  /** So many seconds the end of a turn waits for the agents that watch. */
+  'watch-wait': z.number().nonnegative().max(MAX_WATCH_WAIT).default(WATCH_WAIT),
 });
 
 export type Config = Readonly<z.infer<typeof config>>;
