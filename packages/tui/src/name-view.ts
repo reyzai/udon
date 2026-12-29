@@ -17,7 +17,7 @@ export interface Name {
 
 /** Who wrote the words below. The name has a full ground, because some terminals change the color of text. */
 export function createName({ more, name, role }: Name, { context, theme }: Look): Renderable {
-  const rest = more.filter((one) => one !== '').map((one) => `  ${one}`);
+  const rest = more.filter((one) => one !== '').join('  ');
   const line = new BoxRenderable(context, { flexDirection: 'row', flexShrink: 0, width: '100%' });
   line.add(
     new TextRenderable(context, {
@@ -30,7 +30,8 @@ export function createName({ more, name, role }: Name, { context, theme }: Look)
   );
   line.add(
     new TextRenderable(context, {
-      content: rest.join(''),
+      // The ground of the name ends with a space of its own.
+      content: ` ${rest}`,
       fg: inkOf(theme, STRENGTH.faint),
       flexShrink: 1,
     }),
