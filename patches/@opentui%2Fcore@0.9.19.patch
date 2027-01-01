@@ -1,0 +1,60 @@
+diff --git a/chunk-bun-49d8js3z.js b/chunk-bun-49d8js3z.js
+index 000e3f2f400b9a09c5f29307099f3a99aba21638..cb3efb42ba0620ffa91a379260daad31e4dd3981 100644
+--- a/chunk-bun-49d8js3z.js
++++ b/chunk-bun-49d8js3z.js
+@@ -6017,6 +6017,9 @@ var NATIVE_FILE_NAMES = {
+   freebsd: "libopentui.so"
+ };
+ function getNativeAssetDescriptor(target) {
++  if (target.platform === "android") {
++    target = { ...target, platform: "linux", libc: target.libc ?? "musl" };
++  }
+   if (!Object.hasOwn(NATIVE_FILE_NAMES, target.platform) || target.arch !== "arm64" && target.arch !== "x64") {
+     throw new Error(`Unsupported OpenTUI Node asset target: ${String(target.platform)}-${String(target.arch)}`);
+   }
+@@ -6078,7 +6081,7 @@ async function resolveNativeLibraryPath() {
+       return (await import("@opentui/core-darwin-arm64")).default;
+     }
+   }
+-  if (process.platform === "linux") {
++  if (process.platform === "linux" || process.platform === "android") {
+     if (process.arch === "x64") {
+       if (process.env.OPENTUI_LIBC === "musl") {
+         return (await import("@opentui/core-linux-x64-musl")).default;
+@@ -6086,7 +6089,7 @@ async function resolveNativeLibraryPath() {
+       return (await import("@opentui/core-linux-x64")).default;
+     }
+     if (process.arch === "arm64") {
+-      if (process.env.OPENTUI_LIBC === "musl") {
++      if (process.env.OPENTUI_LIBC === "musl" || process.platform === "android") {
+         return (await import("@opentui/core-linux-arm64-musl")).default;
+       }
+       return (await import("@opentui/core-linux-arm64")).default;
+diff --git a/chunk-node-xcr8k1r3.js b/chunk-node-xcr8k1r3.js
+index 2e3886eb37689657f86f7d9fb5a6ae5a19603cf1..f780354272914ef240317ec0799bb124da472658 100644
+--- a/chunk-node-xcr8k1r3.js
++++ b/chunk-node-xcr8k1r3.js
+@@ -6027,6 +6027,9 @@ var NATIVE_FILE_NAMES = {
+   freebsd: "libopentui.so"
+ };
+ function getNativeAssetDescriptor(target) {
++  if (target.platform === "android") {
++    target = { ...target, platform: "linux", libc: target.libc ?? "musl" };
++  }
+   if (!Object.hasOwn(NATIVE_FILE_NAMES, target.platform) || target.arch !== "arm64" && target.arch !== "x64") {
+     throw new Error(`Unsupported OpenTUI Node asset target: ${String(target.platform)}-${String(target.arch)}`);
+   }
+diff --git a/node-assets.js b/node-assets.js
+index c876df2e8e24fea3859a1570d8da763d4fe56902..46ca877a3b04eed161ecbd96e71d59a6baade082 100644
+--- a/node-assets.js
++++ b/node-assets.js
+@@ -11,6 +11,9 @@ var NATIVE_FILE_NAMES = {
+   freebsd: "libopentui.so"
+ };
+ function getNativeAssetDescriptor(target) {
++  if (target.platform === "android") {
++    target = { ...target, platform: "linux", libc: target.libc ?? "musl" };
++  }
+   if (!Object.hasOwn(NATIVE_FILE_NAMES, target.platform) || target.arch !== "arm64" && target.arch !== "x64") {
+     throw new Error(`Unsupported OpenTUI Node asset target: ${String(target.platform)}-${String(target.arch)}`);
+   }

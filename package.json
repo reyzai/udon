@@ -19,6 +19,7 @@
   "scripts": {
     "build": "bun compile --no-aot --bytecode --format=esm --no-compile-autoload-bunfig --no-compile-autoload-dotenv --compile-autoload-package-json --external '@opentui/core-linux-*-musl' apps/cli/src/main.ts --outfile dist/udon",
     "fix": "bun lint --fix && bun fmt",
+    "postinstall": "bash scripts/android-shim.sh --if-android",
     "prepare": "git config core.hooksPath .githooks",
     "release:licenses": "bun --eval \"const { writeLicenses } = await import('./scripts/licenses.ts'); await writeLicenses('dist/THIRD-PARTY-LICENSES.txt');\"",
     "release:try": "bun --eval \"const { tryProgram } = await import('./scripts/try-program.ts'); await tryProgram('dist/udon');\"",
@@ -52,6 +53,7 @@
   "patchedDependencies": {
     "@earendil-works/pi-ai@1.11.0": "patches/@earendil-works%2Fpi-ai@1.11.0.patch",
     "pi-tuck@1.19.12": "patches/pi-tuck@1.19.12.patch",
-    "@czottmann/pi-automode@1.18.0": "patches/@czottmann%2Fpi-automode@1.18.0.patch"
+    "@czottmann/pi-automode@1.18.0": "patches/@czottmann%2Fpi-automode@1.18.0.patch",
+    "@opentui/core@0.9.19": "patches/@opentui%2Fcore@0.9.19.patch"
   }
 }

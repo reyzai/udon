@@ -485,6 +485,7 @@
   },
   "patchedDependencies": {
     "pi-tuck@1.19.12": "patches/pi-tuck@1.19.12.patch",
+    "@opentui/core@0.9.19": "patches/@opentui%2Fcore@0.9.19.patch",
     "@earendil-works/pi-ai@1.11.0": "patches/@earendil-works%2Fpi-ai@1.11.0.patch",
     "@czottmann/pi-automode@1.18.0": "patches/@czottmann%2Fpi-automode@1.18.0.patch",
   },
@@ -700,7 +701,7 @@
 
     "@opentui/core-linux-arm64": ["@opentui/core-linux-arm64@0.9.19", "", { "os": "linux", "cpu": "arm64" }, "sha512-6dIkho+tmej88ukVvG0q64AUyOM9r2rLh9sVy8h/bBuveYg5M4M4hnDHx0N9/0mDTFgbvmYnG1AY4h4uNsOWKw=="],
 
-    "@opentui/core-linux-arm64-musl": ["@opentui/core-linux-arm64-musl@0.9.19", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-t1v16u3hKOWSoXaQfBiC2BhHwszYGEvkL/CTNASV/X1pfptcP2zI3+p7f9TCUX+PvI4B/9pYAL7gQZoWh824Og=="],
+    "@opentui/core-linux-arm64-musl": ["@opentui/core-linux-arm64-musl@0.9.19", "", { "os": ["linux", "android"], "cpu": "arm64", "libc": "musl" }, "sha512-t1v16u3hKOWSoXaQfBiC2BhHwszYGEvkL/CTNASV/X1pfptcP2zI3+p7f9TCUX+PvI4B/9pYAL7gQZoWh824Og=="],
 
     "@opentui/core-linux-x64": ["@opentui/core-linux-x64@0.9.19", "", { "os": "linux", "cpu": "x64" }, "sha512-kxhmaB5uCINksms0RGM0vNlRe77IEqaLKx4hxJewgrZW+1X/b4Kd7J++M3OreBDBSRNwdRSdwiGf3iH5D3JSnw=="],
 
@@ -1298,7 +1299,7 @@
 
     "pi-claude-bridge": ["pi-claude-bridge@0.13.4", "", { "dependencies": { "@anthropic-ai/claude-agent-sdk": "0.3.321", "@modelcontextprotocol/sdk": "^1.29.0", "cc-session-io": "^0.4.2" }, "peerDependencies": { "@earendil-works/pi-ai": ">=1.5.1", "@earendil-works/pi-coding-agent": ">=1.5.1" } }, "sha512-jDAhKWSKQam4lz09bEmUaYGL2itimHz8fMIJXmtqiIqpDeRNMDa4OdmZElFftbmzB7wHu6Oc92ku9mKUqT4wvQ=="],
 
-    "pi-tuck": ["pi-tuck@1.19.12", "", { "peerDependencies": { "@earendil-works/pi-ai": ">=1.2.0", "@earendil-works/pi-coding-agent": ">=1.2.0", "@earendil-works/pi-tui": ">=1.2.0", "typebox": "*" }, "os": [ "linux", "win32", "darwin", ] }, "sha512-bfDSBcxw1A+FJ5Ai22poi5Y895Xvmrnndgpieb3xX9Y1aQaDQ5uXKcusAPZNgvmVxshqKKoHMLvsbZWW78bbxw=="],
+    "pi-tuck": ["pi-tuck@1.19.12", "", { "peerDependencies": { "@earendil-works/pi-ai": ">=1.2.0", "@earendil-works/pi-coding-agent": ">=1.2.0", "@earendil-works/pi-tui": ">=1.2.0", "typebox": "*" }, "os": [ "!aix", "!sunos", "!freebsd", "!openbsd", ] }, "sha512-bfDSBcxw1A+FJ5Ai22poi5Y895Xvmrnndgpieb3xX9Y1aQaDQ5uXKcusAPZNgvmVxshqKKoHMLvsbZWW78bbxw=="],
 
     "picocolors": ["picocolors@1.1.1", "", {}, "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA=="],
 

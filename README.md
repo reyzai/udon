@@ -305,6 +305,10 @@ bun run verify       # format, lint, types and all tests
 
 Read [SPEC.md](SPEC.md) for the design and its reasons, and [AGENTS.md](AGENTS.md) for the rules.
 
+## Android (Termux)
+
+Experimental. See [ANDROID.md](ANDROID.md) for setup and limits.
+
 ## License
 
 [MIT](LICENSE)
